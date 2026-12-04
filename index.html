@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta id="themeMeta" name="theme-color" content="#2563EB">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vendas">
+<title>Painel de Vendas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- temas ---------- */
+:root{
+  --bg:#F5F7FB; --surface:#FFFFFF; --surface-2:#F1F4F9; --line:#E4E9F2;
+  --ink:#0F172A; --ink-2:#334155; --muted:#64748B;
+  --accent:#2563EB; --accent-soft:#E8EFFD; --accent-ink:#FFFFFF;
+  --gold:#B7892E; --gold-soft:#FBF4E4;
+  --ok:#15803D; --warn:#B45309; --bad:#B91C1C; --bad-soft:#FDECEC;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px -10px rgba(15,23,42,.15);
+  --r:16px;
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --bg:#0B1220; --surface:#131C2E; --surface-2:#1A2539; --line:#243049;
+  --ink:#E7ECF5; --ink-2:#C3CCDB; --muted:#8A97AD;
+  --accent:#60A5FA; --accent-soft:#1B2D4F; --accent-ink:#0B1220;
+  --gold:#E2B95E; --gold-soft:#2A2312;
+  --ok:#4ADE80; --warn:#FBBF24; --bad:#F87171; --bad-soft:#3A1E22;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+  font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1{font-size:26px;font-weight:700;margin:2px 0 0;letter-spacing:-.02em}
+h2{font-size:17px;font-weight:650;margin:0;letter-spacing:-.01em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.up{color:var(--ok)} .down{color:var(--bad)} .warn{color:var(--warn)}
+.eyebrow{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+
+/* ---------- topo ---------- */
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb, var(--surface) 92%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.mark{width:32px;height:32px;border-radius:10px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700}
+.brand b{font-size:15px;font-weight:650}
+.brand span{display:block;font-size:12px;color:var(--muted)}
+.periodo{display:flex;gap:6px}
+.selo{font-size:12.5px;font-weight:600;white-space:nowrap}
+.icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:17px}
+nav.tabs{background:var(--surface);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:13px 14px;color:var(--muted);font-weight:600;white-space:nowrap;font-size:14px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.pill{display:inline-block;background:var(--bad);color:#fff;border-radius:20px;font-size:11px;font-weight:700;padding:1px 7px;margin-left:6px;vertical-align:1px}
+main{padding:24px 0 96px}
+
+/* ---------- blocos ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.stack>*+*{margin-top:16px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.clicavel{cursor:pointer;transition:border-color .15s, transform .15s}
+.clicavel:hover{border-color:var(--accent)}
+
+/* início: saudação e metas */
+.saudacao{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.metas{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.meta{position:relative;overflow:hidden}
+.meta .frase{font-size:18px;font-weight:500;margin:8px 0 14px;line-height:1.4}
+.meta .frase b{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.meta .rodape{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.bar{height:10px;border-radius:20px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .5s ease}
+.ok-badge{display:inline-block;font-size:12px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);padding:2px 9px;border-radius:20px}
+
+/* conversa */
+.msg{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.msg:last-of-type{border-bottom:0}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.msg .txt{flex:1;font-size:14.5px}
+.msg .acoes{margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+.pergunta{display:flex;gap:8px;margin-top:12px}
+.pergunta input{flex:1}
+.resposta{background:var(--surface-2);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14.5px}
+
+/* alertas */
+.alerta{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.alerta:last-child{border-bottom:0}
+.alerta .grow{flex:1;min-width:180px}
+.alerta .t{font-weight:600}
+.chip-dias{font-size:12px;font-weight:600;color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent);padding:2px 9px;border-radius:20px;white-space:nowrap}
+
+/* kpis */
+.kpi .rot{display:flex;justify-content:space-between;align-items:center}
+.kpi .val{display:block;font-size:26px;font-weight:700;margin-top:10px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:13px;color:var(--muted);margin-top:4px}
+.delta{font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--surface-2);color:var(--muted)}
+.delta.up{color:var(--ok)} .delta.down{color:var(--bad)}
+
+/* funil */
+.rail{display:flex;height:14px;border-radius:20px;overflow:hidden;gap:2px;margin:6px 0 16px}
+.rail div{min-width:4px;border-radius:4px;cursor:pointer}
+.funil{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.etapa{background:var(--surface-2);border-radius:12px;padding:12px;cursor:pointer;border:1px solid transparent}
+.etapa:hover{border-color:var(--line)}
+.etapa .n{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.etapa .v{font-size:16px;font-weight:650;margin-top:4px;font-variant-numeric:tabular-nums}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+
+/* listas e tabelas */
+.lista .item{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.lista .item:last-child{border-bottom:0}
+.item .grow{flex:1;min-width:0}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--surface-2);white-space:nowrap}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+td{padding:13px 14px;border-bottom:1px solid var(--line);font-size:14px}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--surface-2)}
+.r{text-align:right}
+.vazio{text-align:center;padding:28px;color:var(--muted)}
+
+/* formulários e botões */
+select,input,textarea{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;outline:none;font-size:15px}
+select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+label{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:12px}
+label.check{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink);font-weight:500}
+label.check input{width:auto}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 16px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;justify-content:center;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:6px 11px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.periodo select{width:auto;min-width:112px;padding:8px 10px;font-size:14px}
+.filtros{display:grid;grid-template-columns:2fr repeat(5,1fr);gap:8px}
+.erros{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.aviso-txt{font-size:13px;color:var(--muted);margin-top:12px}
+
+/* modal */
+#modal .scrim{position:fixed;inset:0;background:rgba(2,6,23,.5);z-index:50;display:flex;justify-content:flex-end}
+#modal .sheet{background:var(--surface);width:min(560px,100%);height:100%;overflow-y:auto;display:flex;flex-direction:column;color:var(--ink)}
+#modal header{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding:16px 20px;display:flex;align-items:center;gap:10px;z-index:2}
+#modal header h2{flex:1}
+#modal .body{padding:20px;flex:1}
+#modal footer{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:14px 20px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.calc{display:flex;justify-content:space-between;align-items:center;background:var(--gold-soft);border-radius:12px;padding:14px 16px;margin:4px 0 16px}
+.calc b{font-size:19px}
+.dl{display:grid;grid-template-columns:140px 1fr;gap:9px 12px;font-size:14px}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-weight:500}
+#toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;align-items:center}
+.toast{background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;font-weight:600;margin-top:6px;box-shadow:var(--shadow)}
+
+/* barra inferior (celular) */
+.navbar{display:none}
+.fab{display:none}
+
+/* ---------- celular ---------- */
+@media (max-width:900px){
+  .g4{grid-template-columns:1fr 1fr}
+  .g2,.g3{grid-template-columns:1fr}
+  .funil{grid-template-columns:1fr 1fr}
+  .filtros{grid-template-columns:1fr 1fr}
+  .tabs,nav.tabs{display:none}
+  .brand span{display:none}
+  .top .wrap{height:auto;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+  .periodo{width:100%}.periodo select{flex:1;min-width:0}
+  .navbar{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .navbar button{flex:1;background:none;border:0;color:var(--muted);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;padding:6px 0}
+  .navbar button[aria-selected="true"]{color:var(--accent)}
+  .navbar .ic{font-size:19px;line-height:1}
+  .navbar .pill{position:absolute;top:2px;right:24%;font-size:10px;padding:0 5px;margin:0}
+  .fab{display:block;position:fixed;right:18px;bottom:92px;z-index:31;width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--accent-ink);border:0;font-size:30px;box-shadow:var(--shadow)}
+  #modal .sheet{width:100%}
+  .f2{grid-template-columns:1fr}
+  .metas{grid-template-columns:1fr}
+  h1{font-size:23px}
+}
+@media (max-width:520px){
+  .g4{grid-template-columns:1fr 1fr}
+  .kpi .val{font-size:22px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><div class="mark">L</div><div><b>Painel de Vendas</b><span>planos de saúde</span></div></div>
+    <div class="periodo">
+      <select id="fMes" aria-label="Mês"></select>
+      <select id="fAno" aria-label="Ano"></select>
+    </div>
+    <span id="selo" class="selo"></span>
+    <button class="icon-btn" id="btnTema" aria-label="Alternar modo claro e escuro" title="Modo claro/escuro">◐</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="wrap">
+    <button class="tab" data-view="inicio">Início</button>
+    <button class="tab" data-view="vendas">Vendas</button>
+    <button class="tab" data-view="pendencias">Pendências <span class="pill" id="pillPend" hidden>0</span></button>
+    <button class="tab" data-view="importar">Importar</button>
+    <button class="tab" data-view="ajustes">Ajustes</button>
+  </div>
+</nav>
+
+<main><div class="wrap" id="view"></div></main>
+
+<button class="fab" data-act="nova" aria-label="Nova venda">+</button>
+<nav class="navbar">
+  <button data-view="inicio"><span class="ic">⌂</span>Início</button>
+  <button data-view="vendas"><span class="ic">☰</span>Vendas</button>
+  <button data-view="pendencias"><span class="ic">!</span>Pendências<span class="pill" id="navPend" hidden>0</span></button>
+  <button data-view="ajustes"><span class="ic">⚙</span>Ajustes</button>
+</nav>
+
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   CONSTANTES
+   ============================================================ */
+const KEY = 'painel.v3';
+const NKEY = 'painel.v3.nuvem';
+const TEMA_KEY = 'painel.tema';
+const STATUS = [
+  {id:'documentacao',label:'Documentação',cor:'#64748B',peso:.2},
+  {id:'declaracao',label:'Declaração de saúde',cor:'#6366F1',peso:.3},
+  {id:'link',label:'Aguardando link',cor:'#0EA5E9',peso:.4},
+  {id:'analise',label:'Análise',cor:'#14B8A6',peso:.5},
+  {id:'entrevista',label:'Entrevista médica',cor:'#22C55E',peso:.6},
+  {id:'contrato',label:'Contrato',cor:'#A78BFA',peso:.8},
+  {id:'boleto',label:'Boleto',cor:'#F59E0B',peso:.9},
+  {id:'caixa',label:'Caixa',cor:'#B7892E',peso:1}
+];
+const ST = Object.fromEntries(STATUS.map(s=>[s.id,s]));
+const MODALIDADES = ['PF','PME','Adesão'];
+const OPERADORAS = ['Amil','Bradesco','Hapvida','LevMed','MedSênior','MedSul','Nossa Saúde','Paraná Clínicas','Select','SulAmérica','TempoMed','Unimed','Unimed PR'];
+const FATORES = {
+ 'Bradesco|PME':1.5,'SulAmérica|PME':1.3,'Amil|PME':1.2,'Hapvida|PME':1.2,'Paraná Clínicas|PME':1.2,
+ 'Nossa Saúde|PME':1.0,'Unimed|PME':0.8,'MedSênior|PME':0.8,'MedSul|PME':0.8,'Select|PME':0.5,
+ 'Hapvida|PF':1.0,'MedSênior|PF':0.8,'Select|PF':0.8,'MedSul|PF':0.8,'Nossa Saúde|PF':0.8,'Unimed|PF':0.5,
+ 'Unimed|Adesão':0.7,'TempoMed|Adesão':0.7,'LevMed|Adesão':0.7,'Nossa Saúde|Adesão':0.7,'SulAmérica|Adesão':0.7,
+ 'Hapvida|Adesão':0.6,'Select|Adesão':0.6,'Amil|Adesão':0.6,'Unimed PR|Adesão':0.3
+};
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+/* Quantos dias uma venda pode ficar numa etapa antes de o painel sugerir avançar.
+   Cada etapa pode ser ajustada em Ajustes. */
+const REGRAS_PADRAO = {
+  documentacao:{ativo:true,dias:5}, declaracao:{ativo:true,dias:7}, link:{ativo:true,dias:5},
+  analise:{ativo:true,dias:7}, entrevista:{ativo:true,dias:5}, contrato:{ativo:true,dias:5}, boleto:{ativo:true,dias:5}
+};
+
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const isoLocal = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const HOJE = () => isoLocal(new Date());
+const brl = n => (Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dataBR = s => s ? s.split('-').reverse().join('/') : '—';
+const ymd = s => { const [y,m,d] = s.split('-').map(Number); return Date.UTC(y,m-1,d); };
+const diasEntre = (a,b) => Math.round((ymd(b)-ymd(a))/864e5);
+const addDias = (s,n) => { const d = new Date(ymd(s)+n*864e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; };
+const validData = s => /^\d{4}-\d{2}-\d{2}$/.test(s||'') && !isNaN(ymd(s));
+const soDig = s => String(s||'').replace(/\D/g,'');
+const somar = (arr,f) => arr.reduce((t,x)=>t+(+f(x)||0),0);
+const comissaoDe = v => Math.round((+v.valor||0)*(+v.fator||0)*100)/100;
+const dataCaixaDe = v => v.status==='caixa' ? (v.dataCaixa||v.data) : null;
+const inicioProc = v => v.dataEntrada || v.data;
+const entradaPrevista = v => v.previsaoPag || addDias(dataCaixaDe(v)||v.data, 45);
+const semAcento = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const dias = n => n==null ? '—' : `${Math.round(n)} dia${Math.round(n)===1?'':'s'}`;
+const primeiroNome = n => String(n||'').trim().split(/\s+/)[0] || '';
+
+/* CPF e CNPJ: confere os dígitos verificadores */
+function cpfOk(d){
+  if(/^(\d)\1{10}$/.test(d)) return false;
+  const dv = (b,n) => { let s=0; for(let i=0;i<n;i++) s+=+b[i]*(n+1-i); const r=(s*10)%11; return r===10?0:r; };
+  return dv(d,9)===+d[9] && dv(d,10)===+d[10];
+}
+function cnpjOk(d){
+  if(/^(\d)\1{13}$/.test(d)) return false;
+  const dv = (b,p) => { let s=0; for(let i=0;i<p.length;i++) s+=+b[i]*p[i]; const r=s%11; return r<2?0:11-r; };
+  return dv(d,[5,4,3,2,9,8,7,6,5,4,3,2])===+d[12] && dv(d,[6,5,4,3,2,9,8,7,6,5,4,3,2])===+d[13];
+}
+const docValido = s => { const d = soDig(s); return d.length===11 ? cpfOk(d) : d.length===14 ? cnpjOk(d) : false; };
+
+/* Validação: devolve a lista de problemas; vazia = venda válida */
+function validar(v){
+  const e = [];
+  if(!v.cliente) e.push('Informe o cliente');
+  if(!(v.valor>0)) e.push('Mensalidade precisa ser maior que zero');
+  if(!OPERADORAS.includes(v.operadora)) e.push('Operadora inválida');
+  if(!MODALIDADES.includes(v.modalidade)) e.push('Modalidade inválida');
+  if(!ST[v.status]) e.push('Etapa inválida');
+  if(!validData(v.data)) e.push('Data da venda inválida');
+  if(v.status==='caixa' && !validData(v.dataCaixa)) e.push('Venda em caixa precisa da data de entrada');
+  if(!(FATORES[v.operadora+'|'+v.modalidade]>0) && !(v.fator>0)) e.push('Sem fator de comissão para esta operadora/modalidade');
+  if(v.doc && !docValido(v.doc)) e.push('CPF/CNPJ inválido');
+  if(v.contato && !/^\d{10,11}$/.test(soDig(v.contato))) e.push('Telefone incompleto');
+  return e;
+}
+
+/* ============================================================
+   ARMAZENAMENTO
+   ============================================================ */
+function configPadrao(){
+  return {nome:'Luiz', metaMensal:12000, metaTrimestral:36000, baseMeta:'venda', inicioTempo:'',
+    regras: JSON.parse(JSON.stringify(REGRAS_PADRAO))};
+}
+function carregarLocal(){
+  const base = {vendas:[], pend:[], ultimoPull:'', config:configPadrao()};
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return base;
+    const d = JSON.parse(raw);
+    const cfg = {...base.config, ...(d.config||{})};
+    cfg.regras = {...JSON.parse(JSON.stringify(REGRAS_PADRAO)), ...(d.config?.regras||{})};
+    return {vendas:d.vendas||[], pend:d.pend||[], ultimoPull:d.ultimoPull||'', config:cfg};
+  }catch(e){ console.warn('Dados locais ilegíveis', e); return base; }
+}
+let db = carregarLocal();
+function salvarLocal(){
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch(e){ aviso('Sem espaço no navegador. Faça uma cópia de segurança.'); }
+}
+function carregarNuvemCfg(){
+  try{ return JSON.parse(localStorage.getItem(NKEY)) || {}; }catch(_){ return {}; }
+}
+let nuvem = carregarNuvemCfg();
+const salvarNuvemCfg = () => { try{ localStorage.setItem(NKEY, JSON.stringify(nuvem)); }catch(_){} };
+const nuvemOk = () => !!(nuvem.url && nuvem.chave && nuvem.token);
+const V = () => db.vendas.filter(v=>!v.apagado);
+const vendaPorId = id => db.vendas.find(v=>v.id===id);
+
+/* Grava uma alteração: primeiro no aparelho, depois agenda o envio */
+function gravar(v){
+  v.modificadoEm = new Date().toISOString();
+  const i = db.vendas.findIndex(x=>x.id===v.id);
+  if(i>=0) db.vendas[i] = v; else db.vendas.push(v);
+  if(!db.pend.includes(v.id)) db.pend.push(v.id);
+  salvarLocal();
+  agendarEnvio();
+}
+
+/* ============================================================
+   NUVEM (Supabase): uma linha por venda
+   ============================================================ */
+async function api(caminho, opts = {}, podeRenovar = true){
+  const h = {'apikey': nuvem.chave, 'Content-Type': 'application/json', ...(opts.headers||{})};
+  if(nuvem.token && !opts.semToken) h.Authorization = 'Bearer ' + nuvem.token;
+  const r = await fetch(nuvem.url.replace(/\/$/,'') + caminho, {method: opts.method||'GET', headers: h, body: opts.body});
+  const txt = await r.text();
+  let corpo = null; try{ corpo = txt ? JSON.parse(txt) : null; }catch(_){ corpo = txt; }
+  if(r.status===401 && podeRenovar && nuvem.refresh && !opts.semToken){ await renovar(); return api(caminho, opts, false); }
+  if(!r.ok) throw new Error((corpo && (corpo.msg||corpo.message||corpo.error_description)) || 'erro ' + r.status);
+  return corpo;
+}
+async function entrar(email, senha){
+  const d = await api('/auth/v1/token?grant_type=password', {method:'POST', semToken:true, body: JSON.stringify({email, password: senha})});
+  nuvem.token = d.access_token; nuvem.refresh = d.refresh_token; nuvem.email = email;
+  salvarNuvemCfg();
+}
+async function renovar(){
+  if(!nuvem.refresh) throw new Error('Sessão expirada. Entre de novo.');
+  const d = await api('/auth/v1/token?grant_type=refresh_token', {method:'POST', semToken:true, body: JSON.stringify({refresh_token: nuvem.refresh})});
+  nuvem.token = d.access_token; nuvem.refresh = d.refresh_token;
+  salvarNuvemCfg();
+}
+function sair(){
+  delete nuvem.token; delete nuvem.refresh; delete nuvem.email;
+  salvarNuvemCfg(); render();
+}
+async function enviar(){
+  const ids = db.pend.slice();
+  if(!ids.length) return;
+  const linhas = ids.map(vendaPorId).filter(Boolean).map(v=>({id:v.id, dados:v, atualizado_em:v.modificadoEm, apagado:!!v.apagado}));
+  if(!linhas.length){ db.pend = []; salvarLocal(); return; }
+  await api('/rest/v1/vendas?on_conflict=user_id,id', {method:'POST', headers:{'Prefer':'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify(linhas)});
+  const enviadoEm = Object.fromEntries(linhas.map(l=>[l.id, l.atualizado_em]));
+  db.pend = db.pend.filter(id => !(id in enviadoEm) || (vendaPorId(id)||{}).modificadoEm !== enviadoEm[id]);
+  salvarLocal();
+}
+async function receber(){
+  const filtro = db.ultimoPull ? '&atualizado_em=gt.' + encodeURIComponent(db.ultimoPull) : '';
+  const linhas = await api('/rest/v1/vendas?select=id,dados,atualizado_em&order=atualizado_em.asc&limit=2000' + filtro);
+  for(const l of (linhas||[])){
+    if(db.pend.includes(l.id)) continue;
+    const remoto = {...l.dados, id:l.id, modificadoEm:l.atualizado_em, apagado: !!l.dados.apagado};
+    const i = db.vendas.findIndex(v=>v.id===l.id);
+    if(i<0) db.vendas.push(remoto);
+    else if((db.vendas[i].modificadoEm||'') < l.atualizado_em) db.vendas[i] = remoto;
+    if(!db.ultimoPull || l.atualizado_em > db.ultimoPull) db.ultimoPull = l.atualizado_em;
+  }
+  salvarLocal();
+}
+let sincronizando = false, timerEnvio = null;
+function agendarEnvio(){
+  if(!nuvemOk() || !nuvem.auto) return;
+  clearTimeout(timerEnvio);
+  timerEnvio = setTimeout(sincronizar, 3000);
+}
+async function sincronizar(){
+  if(!nuvemOk() || sincronizando) return;
+  sincronizando = true; setSelo('sincronizando…');
+  try{
+    await enviar();
+    await receber();
+    nuvem.ultimo = new Date().toISOString(); nuvem.erro = '';
+  }catch(err){ nuvem.erro = err.message; }
+  finally{
+    sincronizando = false; salvarNuvemCfg(); setSelo();
+    if(!ui.modal) render();
+    if(db.pend.length && nuvem.auto && !nuvem.erro) agendarEnvio();
+  }
+}
+
+/* ============================================================
+   ESTADO DA TELA
+   ============================================================ */
+const ui = {
+  view:'inicio', ano:new Date().getFullYear(), mes:new Date().getMonth()+1, modal:false,
+  filtro:{q:'', op:'', mod:'', st:'', escopo:'mes', base:'venda'},
+  imp:null, adiarDias:3
+};
+const noPeriodo = (d, ano, mes) => !!d && +d.slice(0,4)===ano && (mes==='ano' || +d.slice(5,7)===mes);
+
+/* ============================================================
+   CÁLCULOS
+   ============================================================ */
+function resumo(){
+  const {ano, mes} = ui, vivas = V();
+  const vendas = vivas.filter(v=>noPeriodo(v.data, ano, mes));
+  const caixa = vivas.filter(v=>noPeriodo(dataCaixaDe(v), ano, mes));
+  const recebidas = vivas.filter(v=>v.comissaoRecebida && noPeriodo(v.dataRecebimento, ano, mes));
+  const aReceber = vivas.filter(v=>v.status==='caixa' && !v.comissaoRecebida);
+  const aberto = vivas.filter(v=>v.status!=='caixa');
+  const abertoPeriodo = vendas.filter(v=>v.status!=='caixa');
+  return {
+    vendas, caixa, recebidas, aReceber, aberto, abertoPeriodo,
+    vendido: somar(vendas,v=>v.valor), qtdVendas: vendas.length,
+    caixaValor: somar(caixa,v=>v.valor), caixaQtd: caixa.length,
+    recebido: somar(recebidas,comissaoDe),
+    aReceberCom: somar(aReceber,comissaoDe), qtdAReceber: aReceber.length,
+    abertoValor: somar(aberto,v=>v.valor), abertoCom: somar(aberto,comissaoDe), qtdAberto: aberto.length,
+    abertoPeriodoValor: somar(abertoPeriodo,v=>v.valor)
+  };
+}
+function mesAnterior(){
+  if(ui.mes==='ano') return {ano:ui.ano-1, mes:'ano'};
+  return ui.mes===1 ? {ano:ui.ano-1, mes:12} : {ano:ui.ano, mes:ui.mes-1};
+}
+function diasUteisRestantes(ano, mes, apartirDeHoje){
+  const ultimo = new Date(ano, mes, 0).getDate();
+  const inicio = apartirDeHoje ? new Date().getDate() : 1;
+  let n = 0;
+  for(let d=inicio; d<=ultimo; d++){ const w = new Date(ano, mes-1, d).getDay(); if(w!==0 && w!==6) n++; }
+  return Math.max(n,1);
+}
+/* Metas: quanto falta para a mensal e para a trimestral */
+function metas(r){
+  const cfg = db.config;
+  const realizado = cfg.baseMeta==='caixa' ? r.caixaValor : r.vendido;
+  const falta = Math.max(cfg.metaMensal - realizado, 0);
+  const mesRef = ui.mes==='ano' ? new Date().getMonth()+1 : ui.mes;
+  const ehAtual = ui.ano===new Date().getFullYear() && mesRef===new Date().getMonth()+1;
+  const uteis = diasUteisRestantes(ui.ano, mesRef, ehAtual);
+  const tri = Math.floor((mesRef-1)/3), mesesTri = [tri*3+1, tri*3+2, tri*3+3];
+  const realTri = V().filter(v=>{
+    const d = cfg.baseMeta==='caixa' ? dataCaixaDe(v) : v.data;
+    return d && +d.slice(0,4)===ui.ano && mesesTri.includes(+d.slice(5,7));
+  }).reduce((t,v)=>t+(+v.valor||0),0);
+  return {
+    realizado, falta, pct: cfg.metaMensal ? Math.min(realizado/cfg.metaMensal*100,100) : 0,
+    uteis, porDia: falta/uteis, meta: cfg.metaMensal,
+    tri: tri+1, realTri, faltaTri: Math.max(cfg.metaTrimestral - realTri, 0),
+    pctTri: cfg.metaTrimestral ? Math.min(realTri/cfg.metaTrimestral*100,100) : 0, metaTri: cfg.metaTrimestral
+  };
+}
+function pendencias(){
+  const hj = HOJE(), vivas = V();
+  return {
+    naoPagou: vivas.filter(v=>(v.status==='caixa'||v.status==='boleto') && !v.clientePagou),
+    atrasada: vivas.filter(v=>v.status==='caixa' && !v.comissaoRecebida && entradaPrevista(v) < hj),
+    paradas: vivas.filter(v=>v.status!=='caixa' && diasEntre(v.atualizadoEm||v.data, hj) > 15),
+    corrigir: vivas.filter(v=>validar(v).length>0)
+  };
+}
+const totalPendencias = p => p.naoPagou.length + p.atrasada.length + p.paradas.length + p.corrigir.length;
+function previsao(){
+  const m = {};
+  V().filter(v=>!v.comissaoRecebida && v.status!=='documentacao').forEach(v=>{
+    const k = entradaPrevista(v).slice(0,7), st = ST[v.status], c = comissaoDe(v);
+    m[k] = m[k] || {bruto:0, ponderado:0, qtd:0};
+    m[k].bruto += c; m[k].ponderado += c*(st?st.peso:0); m[k].qtd++;
+  });
+  return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0])).slice(0,6);
+}
+function tempos(){
+  const corte = db.config.inicioTempo || '';
+  const ok = V().filter(v=>dataCaixaDe(v) && inicioProc(v) >= corte);
+  const todos = ok.map(v=>Math.max(diasEntre(inicioProc(v), dataCaixaDe(v)),0));
+  const g = {};
+  ok.forEach(v=>{ const t = Math.max(diasEntre(inicioProc(v), dataCaixaDe(v)),0); (g[v.operadora]=g[v.operadora]||[]).push(t); });
+  return {
+    geral: todos.length ? todos.reduce((a,b)=>a+b,0)/todos.length : null,
+    n: todos.length,
+    porOperadora: Object.entries(g).map(([nome,arr])=>({nome, n:arr.length, media:arr.reduce((a,b)=>a+b,0)/arr.length, min:Math.min(...arr), max:Math.max(...arr)})).sort((a,b)=>a.media-b.media)
+  };
+}
+/* Dias que a venda está na etapa atual (pela última vez que entrou nela) */
+function diasNaEtapa(v){
+  const h = (v.historico||[]).filter(x=>x.status===v.status).map(x=>x.data).filter(validData).sort().pop();
+  return diasEntre(h || v.atualizadoEm || v.data, HOJE());
+}
+/* Alertas: vendas paradas há mais tempo do que a regra da etapa permite */
+function alertas(){
+  const hj = HOJE(), regras = db.config.regras;
+  return V().filter(v=>v.status!=='caixa' && !(v.adiadoAte && v.adiadoAte > hj)).map(v=>{
+    const r = regras[v.status]; if(!r || !r.ativo) return null;
+    const d = diasNaEtapa(v); if(d < r.dias) return null;
+    const idx = STATUS.findIndex(s=>s.id===v.status);
+    return {v, dias:d, limite:r.dias, prox:STATUS[idx+1]};
+  }).filter(Boolean).sort((a,b)=>b.dias-a.dias);
+}
+/* ============================================================
+   COMPONENTES
+   ============================================================ */
+function delta(a, b){
+  if(!b) return '<span class="delta">sem base</span>';
+  const p = (a-b)/Math.abs(b)*100;
+  return `<span class="delta ${p>=0?'up':'down'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(0)}%</span>`;
+}
+function badge(id){
+  const s = ST[id] || {label:id, cor:'#94A3B8'};
+  return `<span class="badge"><i class="dot" style="background:${s.cor}"></i>${esc(s.label)}</span>`;
+}
+function kpi(rotulo, valor, sub, extra='', vista=''){
+  return `<div class="card kpi ${vista?'clicavel':''}" ${vista?`data-act="ir" data-vista="${vista}"`:''}>
+    <div class="rot"><span class="eyebrow">${rotulo}</span>${extra}</div>
+    <span class="val">${valor}</span><div class="sub">${sub}</div></div>`;
+}
+
+/* ============================================================
+   TELA: INÍCIO
+   ============================================================ */
+function telaInicio(){
+  const r = resumo(), m = metas(r), p = pendencias(), al = alertas(), t = tempos(), prev = previsao();
+  const nome = primeiroNome(db.config.nome);
+  const hoje = new Date().toLocaleDateString('pt-BR',{weekday:'long', day:'numeric', month:'long'});
+  const rotulo = ui.mes==='ano' ? `ano de ${ui.ano}` : `${MESES[ui.mes-1]} de ${ui.ano}`;
+  const maxPrev = Math.max(...prev.map(x=>x[1].bruto), 1);
+  const etapas = STATUS.map(s=>{
+    const itens = ui.filtro.escopo==='geral' ? V().filter(v=>v.status===s.id) : r.vendas.filter(v=>v.status===s.id);
+    return {...s, qtd:itens.length, total: somar(itens, v=>v.valor)};
+  });
+  const totalEtapas = somar(etapas, e=>e.total);
+
+  return `
+  <section class="saudacao">
+    <div>
+      <span class="muted small" style="text-transform:capitalize">${hoje}</span>
+      <h1>Olá${nome?', '+esc(nome):''}</h1>
+    </div>
+    <span class="muted small">Período: <b style="color:var(--ink)">${rotulo}</b></span>
+  </section>
+
+  <section class="metas mt">
+    <div class="card meta clicavel" data-act="ir" data-vista="vendas" data-escopo="mes">
+      <span class="eyebrow">Meta mensal</span>
+      <p class="frase">${m.falta>0
+        ? `${esc(nome||'Você')}, falta <b>${brl(m.falta)}</b> para sua meta mensal`
+        : `${esc(nome||'Você')}, sua meta mensal está batida`}</p>
+      <div class="bar"><i style="width:${m.pct}%"></i></div>
+      <div class="rodape mt"><span>${Math.round(m.pct)}% de ${brl(m.meta)}</span><span>${m.falta>0 ? brl(m.porDia)+' por dia útil' : '<span class="ok-badge">concluída</span>'}</span></div>
+    </div>
+    <div class="card meta clicavel" data-act="ir" data-vista="vendas" data-escopo="mes">
+      <span class="eyebrow">Meta trimestral (${m.tri}º trimestre)</span>
+      <p class="frase">${m.faltaTri>0
+        ? `${esc(nome||'Você')}, falta <b>${brl(m.faltaTri)}</b> pra sua meta trimestral`
+        : `${esc(nome||'Você')}, sua meta trimestral está batida`}</p>
+      <div class="bar"><i style="width:${m.pctTri}%"></i></div>
+      <div class="rodape mt"><span>${Math.round(m.pctTri)}% de ${brl(m.metaTri)}</span><span>${brl(m.realTri)} vendidos</span></div>
+    </div>
+  </section>
+
+  <section class="card mt">
+    <div class="head">
+      <div><h2>Hora de avançar</h2><div class="muted small">Vendas paradas além do prazo da etapa. Ajuste os prazos em Ajustes.</div></div>
+      <span class="badge">${al.length} alerta(s)</span>
+    </div>
+    ${al.length ? al.slice(0,8).map(a=>`
+      <div class="alerta">
+        <div class="grow">
+          <div class="t">${esc(a.v.cliente)}</div>
+          <div class="small muted">${esc(ST[a.v.status].label)} · ${esc(a.v.operadora)} · ${esc(a.v.modalidade)}</div>
+        </div>
+        <span class="chip-dias">${a.dias} dias (limite ${a.limite})</span>
+        ${a.prox ? `<button class="btn sm primary" data-act="avancar" data-id="${esc(a.v.id)}">Avançar para ${esc(a.prox.label)}</button>` : ''}
+        <button class="btn sm" data-act="adiar" data-id="${esc(a.v.id)}">Adiar ${ui.adiarDias} dias</button>
+        <button class="btn sm ghost" data-act="ficha" data-id="${esc(a.v.id)}">Abrir</button>
+      </div>`).join('') + (al.length>8 ? `<div class="aviso-txt">+ ${al.length-8} alerta(s). Veja em Pendências.</div>` : '')
+    : '<div class="vazio">Nenhuma venda parada além do prazo.</div>'}
+  </section>
+
+  <section class="grid g4 mt">
+    ${kpi('Vendido no período', brl(r.vendido), `${r.qtdVendas} venda(s)`, '', 'vendas')}
+    ${kpi('Entrou em caixa', brl(r.caixaValor), `${r.caixaQtd} venda(s) efetivadas`, '', 'vendas')}
+    ${kpi('Comissão a receber', brl(r.aReceberCom), `${r.qtdAReceber} venda(s) em caixa sem PIX`, '', 'pendencias')}
+    ${kpi('PIX recebido', brl(r.recebido), 'comissão que caiu no período', '', 'vendas')}
+  </section>
+
+  <section class="card mt">
+    <div class="head"><h2>Funil de vendas</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="muted small">Mostrar:</span>
+        <select data-f="escopo" style="width:auto;padding:6px 10px;font-size:13px">
+          <option value="mes" ${ui.filtro.escopo==='mes'?'selected':''}>Só este período</option>
+          <option value="geral" ${ui.filtro.escopo==='geral'?'selected':''}>Carteira inteira</option>
+        </select>
+      </div>
+    </div>
+    <div class="small muted">Total: <b class="num" style="color:var(--ink)">${brl(totalEtapas)}</b></div>
+    <div class="rail">${etapas.filter(e=>e.total>0).map(e=>`<div data-act="ir" data-vista="vendas" data-st="${e.id}" data-escopo="tudo" title="${esc(e.label)}" style="flex:${e.total};background:${e.cor}"></div>`).join('') || '<div style="flex:1;background:var(--surface-2)"></div>'}</div>
+    <div class="funil">${etapas.map(e=>`
+      <div class="etapa" data-act="ir" data-vista="vendas" data-st="${e.id}" data-escopo="tudo">
+        <span class="n"><i class="dot" style="background:${e.cor}"></i>${esc(e.label)}</span>
+        <span class="v">${brl(e.total)}</span>
+        <span class="small muted">${e.qtd} venda(s)</span>
+      </div>`).join('')}</div>
+  </section>
+
+  <section class="grid g2 mt">
+    <div class="card">
+      <div class="head"><h2>Previsão de comissão</h2></div>
+      <div class="lista">${prev.length ? prev.map(([k,x])=>`
+        <div class="item"><div class="grow"><div class="t">${esc(k.split('-').reverse().join('/'))} · ${x.qtd} venda(s)</div>
+          <div class="bar" style="margin-top:6px;height:6px"><i style="width:${x.bruto/maxPrev*100}%"></i></div></div>
+          <div class="r num"><b>${brl(x.ponderado)}</b><div class="small muted">bruto ${brl(x.bruto)}</div></div></div>`).join('') : '<div class="vazio">Nada previsto</div>'}</div>
+      <div class="aviso-txt">Ponderada pela etapa: boleto conta 90%, declaração de saúde 30%.</div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Tempo de processo</h2><span class="muted small">${t.n} venda(s) na base</span></div>
+      <div class="num" style="font-size:26px;font-weight:700">${dias(t.geral)} <span class="muted small" style="font-weight:500">em média, da declaração ao caixa</span></div>
+      <div class="lista mt">${t.porOperadora.slice(0,5).map(x=>`<div class="item"><div class="grow"><div class="t">${esc(x.nome)}</div><div class="small muted">${x.n} venda(s) · de ${x.min} a ${x.max} dias</div></div><b class="num">${dias(x.media)}</b></div>`).join('') || '<div class="vazio">Sem vendas em caixa com data de entrada</div>'}</div>
+    </div>
+  </section>
+
+  <section class="card mt clicavel" data-act="ir" data-vista="pendencias">
+    <div class="head"><h2>Pendências</h2><span class="muted small">Ver todas →</span></div>
+    <div class="grid g4" style="gap:10px">
+      ${[['Não pagaram',p.naoPagou.length],['Comissão atrasada',p.atrasada.length],['Paradas +15 dias',p.paradas.length],['Dados a corrigir',p.corrigir.length]].map(([k,n])=>`
+        <div style="background:var(--surface-2);border-radius:12px;padding:12px"><div class="small muted">${k}</div><div class="num" style="font-size:22px;font-weight:700;color:${n?'var(--bad)':'var(--muted)'}">${n}</div></div>`).join('')}
+    </div>
+  </section>`;
+}
+
+/* ============================================================
+   TELA: VENDAS
+   ============================================================ */
+function filtrarVendas(){
+  const f = ui.filtro, q = semAcento(f.q);
+  return V().filter(v=>{
+    const d = f.base==='caixa' ? dataCaixaDe(v) : v.data;
+    if(f.escopo==='mes' && !noPeriodo(d, ui.ano, ui.mes)) return false;
+    if(f.escopo==='ano' && (!d || +d.slice(0,4)!==ui.ano)) return false;
+    if(f.op && v.operadora!==f.op) return false;
+    if(f.mod && v.modalidade!==f.mod) return false;
+    if(f.st && v.status!==f.st) return false;
+    if(q && !semAcento([v.cliente,v.responsavel,v.doc,v.contato].join(' ')).includes(q)) return false;
+    return true;
+  }).sort((a,b)=>b.data.localeCompare(a.data));
+}
+function telaVendas(){
+  const f = ui.filtro, vs = filtrarVendas();
+  return `
+  <section class="card">
+    <div class="filtros">
+      <input data-f="q" placeholder="Buscar cliente, responsável, CPF/CNPJ ou telefone" value="${esc(f.q)}">
+      <select data-f="base"><option value="venda" ${f.base==='venda'?'selected':''}>Pela data da venda</option><option value="caixa" ${f.base==='caixa'?'selected':''}>Pela entrada em caixa</option></select>
+      <select data-f="escopo"><option value="mes" ${f.escopo==='mes'?'selected':''}>Mês selecionado</option><option value="ano" ${f.escopo==='ano'?'selected':''}>Ano ${ui.ano}</option><option value="tudo" ${f.escopo==='tudo'?'selected':''}>Tudo</option></select>
+      <select data-f="op"><option value="">Todas operadoras</option>${OPERADORAS.map(o=>`<option ${f.op===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+      <select data-f="mod"><option value="">Todas modalidades</option>${MODALIDADES.map(o=>`<option ${f.mod===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+      <select data-f="st"><option value="">Todas etapas</option>${STATUS.map(s=>`<option value="${s.id}" ${f.st===s.id?'selected':''}>${esc(s.label)}</option>`).join('')}</select>
+    </div>
+    <div class="grid g3" style="gap:10px;margin-top:14px">
+      <div class="small muted">Vendas: <b class="num" style="color:var(--ink)">${vs.length}</b></div>
+      <div class="small muted">Mensalidade: <b class="num" style="color:var(--ink)">${brl(somar(vs,v=>v.valor))}</b></div>
+      <div class="small muted">Comissão: <b class="num" style="color:var(--ink)">${brl(somar(vs,comissaoDe))}</b></div>
+    </div>
+  </section>
+  <section class="card mt" style="padding:0;overflow:hidden">
+    ${vs.length ? `<div style="overflow-x:auto"><table>
+      <thead><tr><th>Venda</th><th>Caixa</th><th>Cliente</th><th>Operadora</th><th>Mod.</th><th class="r">Mensalidade</th><th>Etapa</th></tr></thead>
+      <tbody>${vs.map(v=>`<tr data-act="ficha" data-id="${esc(v.id)}">
+        <td class="num">${dataBR(v.data)}</td><td class="num">${dataBR(dataCaixaDe(v))}</td>
+        <td><b>${esc(v.cliente)}</b></td><td>${esc(v.operadora)}</td><td>${esc(v.modalidade)}</td>
+        <td class="r num">${brl(v.valor)}</td><td>${badge(v.status)}</td></tr>`).join('')}</tbody></table></div>`
+    : '<div class="vazio">Nenhuma venda com esses filtros</div>'}
+  </section>`;
+}
+
+/* ============================================================
+   TELA: PENDÊNCIAS
+   ============================================================ */
+function telaPendencias(){
+  const p = pendencias(), hj = HOJE();
+  const bloco = (titulo, desc, itens, linha) => `<div class="card mt"><div class="head"><div><h2>${titulo}</h2><div class="muted small">${desc}</div></div><span class="badge">${itens.length}</span></div>
+    <div class="lista">${itens.length ? itens.map(linha).join('') : '<div class="vazio" style="padding:14px">Nada pendente</div>'}</div></div>`;
+  const item = (v, direita, sub) => `<div class="item" data-act="ficha" data-id="${esc(v.id)}"><div class="grow"><div class="t">${esc(v.cliente||'(sem nome)')}</div><div class="small muted">${sub}</div></div><div class="r num">${direita}</div></div>`;
+  return `
+  ${bloco('Cliente ainda não pagou','Vendas em boleto ou caixa sem confirmação de pagamento.', p.naoPagou, v=>item(v, brl(v.valor), `${esc(v.operadora)} · venda em ${dataBR(v.data)}`))}
+  ${bloco('Comissão atrasada','Vendas em caixa cuja previsão do PIX já passou.', p.atrasada, v=>item(v, `<b class="down">${brl(comissaoDe(v))}</b>`, `previsão ${dataBR(entradaPrevista(v))} · ${diasEntre(entradaPrevista(v), hj)} dia(s) atrás`))}
+  ${bloco('Paradas há mais de 15 dias','Processos sem atualização.', p.paradas, v=>item(v, brl(v.valor), `${diasEntre(v.atualizadoEm||v.data, hj)} dias em ${esc(ST[v.status]?.label.toLowerCase())}`))}
+  ${bloco('Dados a corrigir','Informações faltando ou inválidas (CPF/CNPJ, telefone, fator).', p.corrigir, v=>item(v, '', esc(validar(v).join(' · '))))}`;
+}
+
+/* ============================================================
+   IMPORTAÇÃO
+   ============================================================ */
+function parseCSV(texto){
+  const primeira = texto.split(/\r?\n/)[0] || '';
+  const cont = ch => primeira.split(ch).length-1;
+  const sep = cont('\t')>cont(';') ? '\t' : (cont(';')>cont(',') ? ';' : ',');
+  const linhas = []; let campo='', reg=[], aspas=false;
+  for(let i=0;i<texto.length;i++){
+    const c = texto[i];
+    if(aspas){ if(c==='"'){ if(texto[i+1]==='"'){ campo+='"'; i++; } else aspas=false; } else campo+=c; }
+    else if(c==='"') aspas=true;
+    else if(c===sep){ reg.push(campo); campo=''; }
+    else if(c==='\n'){ reg.push(campo); linhas.push(reg); reg=[]; campo=''; }
+    else if(c!=='\r') campo+=c;
+  }
+  if(campo||reg.length){ reg.push(campo); linhas.push(reg); }
+  return linhas.filter(r=>r.some(c=>String(c).trim()!==''));
+}
+const CAMPOS = [
+  {k:'data', rot:'Data da venda', pistas:['data da venda','data venda','carimbo','timestamp','data']},
+  {k:'dataEntrada', rot:'Entrada no sistema', pistas:['entrada no sistema','declaracao','protocolo','entrada']},
+  {k:'cliente', rot:'Cliente', pistas:['cliente','titular','razao','empresa','nome']},
+  {k:'responsavel', rot:'Responsável', pistas:['responsavel','consultor','corretor','vendedor']},
+  {k:'doc', rot:'CPF / CNPJ', pistas:['cpf','cnpj','documento']},
+  {k:'contato', rot:'Telefone', pistas:['telefone','celular','whats','contato']},
+  {k:'vidas', rot:'Vidas', pistas:['vidas','beneficiario','quantidade']},
+  {k:'operadora', rot:'Operadora', pistas:['operadora','plano']},
+  {k:'modalidade', rot:'Modalidade', pistas:['modalidade','tipo']},
+  {k:'valor', rot:'Mensalidade', pistas:['mensalidade','valor','preco']},
+  {k:'status', rot:'Etapa', pistas:['status','etapa','situacao']},
+  {k:'dataCaixa', rot:'Entrou em caixa em', pistas:['caixa','efetiv','implanta','vigencia']}
+];
+function adivinharMapa(cab){
+  const mapa = {}, usados = new Set();
+  CAMPOS.forEach(c=>{
+    for(const p of c.pistas){
+      const i = cab.findIndex((h,idx)=>!usados.has(idx) && semAcento(h).includes(p));
+      if(i>=0){ mapa[c.k]=i; usados.add(i); break; }
+    }
+  });
+  return mapa;
+}
+function paraNumero(v){
+  let s = String(v??'').replace(/[^0-9,.\-]/g,'');
+  if(s.includes(',')) s = s.replace(/\./g,'').replace(',','.');
+  const n = parseFloat(s); return isNaN(n) ? 0 : n;
+}
+function paraData(v){
+  const s = String(v??'').trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if(m){ const a = m[3].length===2 ? '20'+m[3] : m[3]; return `${a}-${pad(m[2])}-${pad(m[1])}`; }
+  return '';
+}
+/* Sem valores padrão: campo ausente ou desconhecido vira erro na prévia */
+function converterLinha(l, mapa){
+  const p = k => mapa[k]==null ? '' : String(l[mapa[k]] ?? '').trim();
+  const op = OPERADORAS.find(o=>semAcento(o).replace(/\W/g,'')===semAcento(p('operadora')).replace(/\W/g,'')) || '';
+  const mt = semAcento(p('modalidade'));
+  const mod = /pme|empresa/.test(mt) ? 'PME' : /ades|coletiv/.test(mt) ? 'Adesão' : /pf|fisica|individual|familiar/.test(mt) ? 'PF' : '';
+  const st = STATUS.find(s=>semAcento(s.label)===semAcento(p('status')) || s.id===semAcento(p('status')));
+  const status = st ? st.id : '';
+  const data = paraData(p('data'));
+  const dataCaixa = status==='caixa' ? (paraData(p('dataCaixa')) || data) : null;
+  return {
+    data, dataEntrada: paraData(p('dataEntrada')) || data,
+    cliente: p('cliente'), responsavel: p('responsavel'), doc: soDig(p('doc')), contato: soDig(p('contato')),
+    vidas: parseInt(p('vidas'),10) || 1,
+    operadora: op || p('operadora'), modalidade: mod || p('modalidade'),
+    valor: paraNumero(p('valor')), fator: FATORES[op+'|'+mod] ?? 0,
+    status: status || p('status'), dataCaixa, previsaoPag: null, clientePagou: false,
+    comissaoRecebida: false, dataRecebimento: null, obs: '', atualizadoEm: HOJE(),
+    historico: [{status: status || 'documentacao', data: data || HOJE()}]
+  };
+}
+const chaveVenda = v => semAcento(v.cliente)+'|'+Math.round(v.valor*100)+'|'+v.data;
+
+function telaImportar(){
+  const i = ui.imp;
+  let previa = '', aptas = 0;
+  if(i){
+    const existentes = new Set(V().map(chaveVenda)), vistos = new Set();
+    previa = `<div class="lista">${i.linhas.slice(0,200).map(l=>{
+      const v = converterLinha(l, i.mapa), erros = validar(v), chave = chaveVenda(v);
+      const repetida = existentes.has(chave) || vistos.has(chave); vistos.add(chave);
+      const ok = !erros.length && !repetida; if(ok) aptas++;
+      return `<div class="item"><div class="grow"><div class="t">${esc(v.cliente||'(sem nome)')}</div>
+        <div class="small ${erros.length?'down':'muted'}">${repetida?'já cadastrada · ':''}${erros.length?esc(erros.join(' · ')):(ok?'pronta para importar':'')}</div></div>
+        <div class="r num">${brl(v.valor)}</div></div>`;
+    }).join('')}</div>`;
+  }
+  return `
+  <section class="card">
+    <div class="head"><div><h2>Importar planilha de respostas</h2><div class="muted small">Envie o CSV da planilha (Arquivo → Fazer download → CSV). Nada é publicado na web.</div></div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <label class="btn primary" style="margin:0;cursor:pointer">Escolher arquivo CSV<input type="file" accept=".csv,text/csv" data-chg="arquivo" hidden></label>
+      <button class="btn" data-act="colar">Colar texto</button>
+    </div>
+    <div id="areaColar" hidden class="mt">
+      <textarea id="impTexto" rows="5" placeholder="Cole aqui a planilha com a linha de títulos"></textarea>
+      <button class="btn mt" data-act="ler-colado">Ler dados colados</button>
+    </div>
+  </section>
+  ${i ? `
+  <section class="card mt">
+    <h2>Conferir colunas</h2>
+    <p class="muted small">${i.linhas.length} linha(s) lida(s). Confira se cada campo aponta para a coluna certa.</p>
+    <div class="grid g3" style="gap:0 14px;margin-top:10px">
+      ${CAMPOS.map(c=>`<label>${c.rot}<select data-chg="mapa" data-campo="${c.k}"><option value="">— não usar —</option>
+        ${i.cab.map((h,idx)=>`<option value="${idx}" ${i.mapa[c.k]===idx?'selected':''}>${esc(h)||'coluna '+(idx+1)}</option>`).join('')}</select></label>`).join('')}
+    </div>
+  </section>
+  <section class="card mt">
+    <h2>Prévia (primeiras 200 linhas)</h2>
+    <div class="mt">${previa}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:10px">
+      <span class="small muted">Prontas: <b style="color:var(--ink)">${aptas}</b> · as com erro ficam de fora.</span>
+      <button class="btn primary" data-act="importar" ${aptas?'':'disabled'}>Importar ${aptas} venda(s)</button>
+    </div>
+  </section>` : ''}`;
+}
+
+/* ============================================================
+   TELA: AJUSTES
+   ============================================================ */
+function telaAjustes(){
+  const c = db.config;
+  const estado = nuvemOk()
+    ? `Conectado como <b>${esc(nuvem.email||'')}</b>${nuvem.ultimo ? ` · última sincronização ${new Date(nuvem.ultimo).toLocaleString('pt-BR')}` : ' · ainda não sincronizado'}${nuvem.erro?`<div class="down small" style="margin-top:6px">Último erro: ${esc(nuvem.erro)}</div>`:''}`
+    : 'Não conectado. Sem a nuvem, os dados ficam só neste aparelho.';
+  return `
+  <section class="card">
+    <h2>Seu perfil e metas</h2>
+    <div class="grid g2" style="gap:0 14px;margin-top:14px">
+      <label>Seu nome (aparece na tela inicial)<input id="cNome" value="${esc(c.nome||'')}"></label>
+      <label>Contar para a meta<select id="mBase"><option value="venda" ${c.baseMeta!=='caixa'?'selected':''}>Data da venda</option><option value="caixa" ${c.baseMeta==='caixa'?'selected':''}>Entrada em caixa</option></select></label>
+      <label>Meta mensal (R$)<input type="number" id="mMes" value="${c.metaMensal}" min="0" step="100"></label>
+      <label>Meta do trimestre (R$)<input type="number" id="mTri" value="${c.metaTrimestral}" min="0" step="100"></label>
+    </div>
+    <label>Tempo de processo: contar vendas que entraram no sistema a partir de<input type="date" id="mTempo" value="${esc(c.inicioTempo||'')}"></label>
+    <button class="btn primary" data-act="salvar-metas">Salvar</button>
+  </section>
+
+  <section class="card mt">
+    <h2>Alertas para avançar de etapa</h2>
+    <p class="muted small" style="margin:6px 0 14px">Quando uma venda passa do número de dias da etapa, ela aparece em "Hora de avançar" no Início. Desligue ou ajuste cada etapa.</p>
+    <div class="lista">
+      ${STATUS.filter(s=>s.id!=='caixa').map(s=>{
+        const r = c.regras[s.id] || {ativo:true, dias:7};
+        return `<div class="item" style="cursor:default">
+          <i class="dot" style="background:${s.cor}"></i>
+          <div class="grow"><div class="t">${esc(s.label)}</div><div class="small muted">Alertar depois de</div></div>
+          <input type="number" min="1" style="width:84px" value="${r.dias}" data-chg="regra" data-st="${s.id}" data-campo="dias" aria-label="Dias">
+          <span class="small muted">dias</span>
+          <label class="check" style="margin:0"><input type="checkbox" data-chg="regra" data-st="${s.id}" data-campo="ativo" ${r.ativo?'checked':''}> Ativo</label>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="grid g2 mt" style="gap:0 14px">
+      <label>Dias do botão "Adiar"<input type="number" min="1" id="adiarDias" value="${ui.adiarDias}" data-chg="adiar"></label>
+    </div>
+  </section>
+
+  <section class="card mt">
+    <h2>Nuvem (acesso no iPhone e no notebook)</h2>
+    <p class="small" style="margin:8px 0 12px">${estado}</p>
+    ${nuvemOk() ? `
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" data-act="sincronizar">Sincronizar agora</button>
+        <button class="btn" data-act="sair">Sair desta conta</button>
+      </div>
+      <label class="check mt"><input type="checkbox" data-chg="auto" ${nuvem.auto?'checked':''}> Sincronizar sozinho após cada alteração e ao voltar ao app</label>
+    ` : `
+      <div class="grid g2" style="gap:0 14px">
+        <label>URL do projeto Supabase<input id="nUrl" placeholder="https://xxxx.supabase.co" value="${esc(nuvem.url||'')}"></label>
+        <label>Chave pública (publishable/anon)<input id="nChave" value="${esc(nuvem.chave||'')}"></label>
+        <label>E-mail<input id="nEmail" type="email" autocomplete="username" value="${esc(nuvem.email||'')}"></label>
+        <label>Senha<input id="nSenha" type="password" autocomplete="current-password"></label>
+      </div>
+      <button class="btn primary" data-act="entrar">Entrar e sincronizar</button>
+    `}
+  </section>
+
+  <section class="card mt">
+    <h2>Como abrir no iPhone</h2>
+    <ol class="small" style="line-height:1.9;padding-left:18px;margin:8px 0 0">
+      <li>Publique o arquivo em um endereço HTTPS (ex.: Netlify Drop ou GitHub Pages). Não coloque dados de clientes no arquivo.</li>
+      <li>No iPhone, abra o endereço no <b>Safari</b>.</li>
+      <li>Toque em Compartilhar → <b>Adicionar à Tela de Início</b>.</li>
+      <li>Abra pelo ícone, entre com seu login e deixe a sincronização automática ligada.</li>
+    </ol>
+  </section>
+
+  <section class="card mt">
+    <h2>Cópia de segurança</h2>
+    <p class="small muted" style="margin:6px 0 12px">A cópia tem dados dos clientes. Guarde em lugar seguro.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" data-act="backup">Baixar cópia (JSON)</button>
+      <label class="btn" style="margin:0;cursor:pointer">Restaurar cópia<input type="file" accept="application/json" data-chg="restaurar" hidden></label>
+      <button class="btn danger" data-act="zerar">Apagar dados deste aparelho</button>
+    </div>
+  </section>
+
+  <section class="card mt">
+    <h2>Banco da nuvem</h2>
+    <p class="small muted" style="margin:6px 0 10px">Rode uma vez no SQL Editor do Supabase. Se você já criou a tabela na versão 2, não precisa rodar de novo.</p>
+    <pre id="sql" class="small" style="white-space:pre-wrap;background:var(--surface-2);border-radius:12px;padding:14px;overflow-x:auto">create table if not exists vendas (
+  id text not null,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  dados jsonb not null,
+  atualizado_em timestamptz not null default now(),
+  primary key (user_id, id)
+);
+create index if not exists vendas_sync on vendas (user_id, atualizado_em);
+alter table vendas enable row level security;
+create policy "dono le"    on vendas for select using (auth.uid() = user_id);
+create policy "dono cria"  on vendas for insert with check (auth.uid() = user_id);
+create policy "dono edita" on vendas for update using (auth.uid() = user_id) with check (auth.uid() = user_id);</pre>
+    <button class="btn mt" data-act="copiar-sql">Copiar comando</button>
+  </section>`;
+}
+
+/* ============================================================
+   VENDA: formulário, ficha e ações
+   ============================================================ */
+function formVenda(v, id){
+  return `
+  <header><h2>${id?'Editar venda':'Nova venda'}</h2><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <div class="body">
+    <div id="erros" class="erros" hidden></div>
+    <div class="f2">
+      <label>Data da venda<input type="date" id="f_data" value="${esc(v.data)}"></label>
+      <label>Entrou no sistema<input type="date" id="f_entrada" value="${esc(v.dataEntrada||v.data)}"></label>
+    </div>
+    <label>Cliente (titular ou empresa)<input id="f_cliente" value="${esc(v.cliente)}"></label>
+    <div class="f2">
+      <label>Responsável<input id="f_resp" value="${esc(v.responsavel)}"></label>
+      <label>CPF / CNPJ<input id="f_doc" inputmode="numeric" value="${esc(v.doc)}"></label>
+    </div>
+    <div class="f2">
+      <label>Telefone (DDD + número)<input id="f_contato" inputmode="tel" value="${esc(v.contato)}"></label>
+      <label>Vidas<input type="number" min="1" id="f_vidas" value="${esc(v.vidas)}"></label>
+    </div>
+    <div class="f2">
+      <label>Operadora<select id="f_op">${OPERADORAS.map(o=>`<option ${o===v.operadora?'selected':''}>${esc(o)}</option>`).join('')}</select></label>
+      <label>Modalidade<select id="f_mod">${MODALIDADES.map(o=>`<option ${o===v.modalidade?'selected':''}>${esc(o)}</option>`).join('')}</select></label>
+    </div>
+    <div class="f2">
+      <label>Mensalidade (R$)<input type="number" step="0.01" min="0" id="f_valor" value="${esc(v.valor)}"></label>
+      <label>Fator de comissão<input type="number" step="0.1" min="0" id="f_fator" value="${esc(v.fator)}"></label>
+    </div>
+    <div class="calc"><span class="eyebrow">Comissão</span><b id="f_calc">${brl(comissaoDe(v))}</b></div>
+    <div class="f2">
+      <label>Etapa<select id="f_status">${STATUS.map(s=>`<option value="${s.id}" ${v.status===s.id?'selected':''}>${esc(s.label)}</option>`).join('')}</select></label>
+      <label>Entrou em caixa em<input type="date" id="f_caixa" value="${esc(v.dataCaixa||'')}"></label>
+    </div>
+    <div class="f2">
+      <label>Previsão do PIX<input type="date" id="f_prev" value="${esc(v.previsaoPag||'')}"></label>
+      <label>PIX recebido em<input type="date" id="f_rec" value="${esc(v.dataRecebimento||'')}"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="f_pagou" ${v.clientePagou?'checked':''}> Cliente já pagou a 1ª mensalidade</label>
+    <label>Observações<textarea id="f_obs" rows="3">${esc(v.obs)}</textarea></label>
+  </div>
+  <footer>
+    ${id?`<button class="btn danger" data-act="excluir-pergunta" data-id="${esc(id)}">Excluir</button>`:''}
+    <button class="btn" data-act="fechar">Cancelar</button>
+    <button class="btn primary" data-act="salvar" data-id="${esc(id||'')}">Salvar</button>
+  </footer>`;
+}
+function abrirForm(id){
+  const v = id ? {...vendaPorId(id)} : {data:HOJE(), dataEntrada:HOJE(), cliente:'', responsavel:'', doc:'', contato:'', vidas:1, operadora:'Unimed', modalidade:'PF', valor:0, fator:FATORES['Unimed|PF'], status:'documentacao', dataCaixa:'', previsaoPag:'', dataRecebimento:'', clientePagou:false, obs:''};
+  abrirModal(formVenda(v, id));
+  const recalc = ()=>{ $('f_calc').textContent = brl((+$('f_valor').value||0)*(+$('f_fator').value||0)); };
+  $('f_valor').addEventListener('input', recalc);
+  $('f_fator').addEventListener('input', recalc);
+  const auto = ()=>{ const f = FATORES[$('f_op').value+'|'+$('f_mod').value]; if(f!=null){ $('f_fator').value = f; recalc(); } };
+  $('f_op').addEventListener('change', auto);
+  $('f_mod').addEventListener('change', auto);
+  $('f_status').addEventListener('change', ()=>{ if($('f_status').value==='caixa' && !$('f_caixa').value) $('f_caixa').value = HOJE(); });
+}
+function coletarForm(){
+  const g = id => $(id).value.trim();
+  const status = $('f_status').value;
+  return {
+    data: g('f_data'), dataEntrada: g('f_entrada') || g('f_data'),
+    cliente: g('f_cliente'), responsavel: g('f_resp'), doc: soDig(g('f_doc')), contato: soDig(g('f_contato')),
+    vidas: parseInt(g('f_vidas'),10) || 0,
+    operadora: $('f_op').value, modalidade: $('f_mod').value,
+    valor: +g('f_valor') || 0, fator: +g('f_fator') || 0,
+    status, dataCaixa: status==='caixa' ? (g('f_caixa') || '') : null,
+    previsaoPag: g('f_prev') || null, dataRecebimento: g('f_rec') || null,
+    comissaoRecebida: !!g('f_rec'),
+    clientePagou: $('f_pagou').checked, obs: g('f_obs')
+  };
+}
+function salvarForm(id){
+  const d = coletarForm(), erros = validar(d);
+  if(erros.length){ const b = $('erros'); b.hidden = false; b.innerHTML = erros.map(esc).join('<br>'); return; }
+  const antes = id ? vendaPorId(id) : null;
+  const v = {...(antes||{}), ...d, id: id || ('v' + Date.now().toString(36) + Math.random().toString(36).slice(2,6))};
+  if(antes){ if(antes.status!==d.status) v.historico = [...(antes.historico||[]), {status:d.status, data:HOJE()}]; }
+  else v.historico = [{status:d.status, data:d.data}];
+  v.adiadoAte = null;
+  gravar(v);
+  fecharModal(); render();
+  aviso(id ? 'Venda atualizada' : 'Venda cadastrada');
+}
+function mudarEtapa(id, novo){
+  const antes = vendaPorId(id); if(!antes || antes.status===novo || !ST[novo]) return;
+  const v = {...antes, status:novo, adiadoAte:null, historico:[...(antes.historico||[]), {status:novo, data:HOJE()}]};
+  /* mudar a etapa não confirma pagamento do cliente nem PIX */
+  v.dataCaixa = novo==='caixa' ? (antes.dataCaixa || HOJE()) : null;
+  gravar(v); render(); aviso('Etapa: ' + ST[novo].label);
+}
+function avancar(id){
+  const v = vendaPorId(id); if(!v) return;
+  const idx = STATUS.findIndex(s=>s.id===v.status);
+  const prox = STATUS[idx+1]; if(!prox) return;
+  mudarEtapa(id, prox.id);
+}
+function adiar(id){
+  const v = vendaPorId(id); if(!v) return;
+  gravar({...v, adiadoAte: addDias(HOJE(), ui.adiarDias)});
+  render(); aviso(`Alerta adiado por ${ui.adiarDias} dias`);
+}
+function registrarPix(id){
+  const antes = vendaPorId(id); if(!antes) return;
+  gravar({...antes, comissaoRecebida:true, dataRecebimento:HOJE(), clientePagou:true, dataCaixa: antes.dataCaixa || antes.data});
+  fecharModal(); render(); aviso('PIX registrado');
+}
+function excluirVenda(id){
+  const v = vendaPorId(id); if(!v) return;
+  gravar({...v, apagado:true});
+  fecharModal(); render(); aviso('Venda excluída');
+}
+function abrirFicha(id){
+  const v = vendaPorId(id); if(!v) return;
+  const e = entradaPrevista(v);
+  abrirModal(`
+  <header><h2>${esc(v.cliente)}</h2><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+  <div class="body">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">${badge(v.status)}<span class="badge">${esc(v.operadora)} · ${esc(v.modalidade)}</span></div>
+    <div class="calc"><div><span class="eyebrow">Comissão</span><div class="num"><b>${brl(comissaoDe(v))}</b></div></div>
+      <div class="small muted" style="text-align:right">${brl(v.valor)} × ${v.fator}<br>${v.comissaoRecebida ? 'PIX em '+dataBR(v.dataRecebimento) : 'PIX não recebido'}</div></div>
+    <dl class="dl">
+      <dt>Data da venda</dt><dd class="num">${dataBR(v.data)}</dd>
+      <dt>Entrou em caixa</dt><dd class="num">${dataBR(dataCaixaDe(v))}</dd>
+      <dt>Responsável</dt><dd>${esc(v.responsavel)||'—'}</dd>
+      <dt>CPF / CNPJ</dt><dd class="num">${esc(v.doc)||'—'}</dd>
+      <dt>Telefone</dt><dd class="num">${esc(v.contato)||'—'}</dd>
+      <dt>Vidas</dt><dd class="num">${v.vidas}</dd>
+      <dt>Cliente pagou</dt><dd>${v.clientePagou?'Sim':'Ainda não'}</dd>
+      <dt>Previsão do PIX</dt><dd class="num">${dataBR(e)}</dd>
+      <dt>Dias nesta etapa</dt><dd class="num">${dias(diasNaEtapa(v))}</dd>
+    </dl>
+    ${v.obs?`<p class="small" style="margin-top:14px">${esc(v.obs)}</p>`:''}
+    <div class="mt"><label>Mudar etapa<select data-chg="etapa" data-id="${esc(v.id)}">${STATUS.map(s=>`<option value="${s.id}" ${s.id===v.status?'selected':''}>${esc(s.label)}</option>`).join('')}</select></label></div>
+  </div>
+  <footer>
+    <button class="btn danger" data-act="excluir-pergunta" data-id="${esc(v.id)}">Excluir</button>
+    ${!v.comissaoRecebida && v.status==='caixa' ? `<button class="btn" data-act="pix" data-id="${esc(v.id)}">PIX recebido</button>`:''}
+    <button class="btn" data-act="editar" data-id="${esc(v.id)}">Editar</button>
+    <button class="btn primary" data-act="fechar">Fechar</button>
+  </footer>`);
+}
+
+/* ============================================================
+   MODAL, AVISOS, TEMA E RENDER
+   ============================================================ */
+function abrirModal(html){
+  $('modal').innerHTML = `<div class="scrim" data-act="fundo"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  document.body.style.overflow = 'hidden';
+  ui.modal = true;
+}
+function fecharModal(){
+  $('modal').innerHTML = '';
+  document.body.style.overflow = '';
+  ui.modal = false;
+}
+function aviso(msg){
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  $('toast').appendChild(t);
+  setTimeout(()=>t.remove(), 2600);
+}
+function setSelo(temp){
+  const s = $('selo');
+  if(!nuvemOk()){ s.textContent = ''; return; }
+  if(temp){ s.textContent = '● ' + temp; s.style.color = 'var(--muted)'; return; }
+  if(nuvem.erro){ s.textContent = '● erro ao sincronizar'; s.style.color = 'var(--bad)'; return; }
+  if(db.pend.length){ s.textContent = '● ' + db.pend.length + ' a enviar'; s.style.color = 'var(--warn)'; return; }
+  s.textContent = '● sincronizado'; s.style.color = 'var(--ok)';
+}
+/* Tema: claro, escuro ou automático (segue o aparelho). Fica salvo neste aparelho. */
+function temaSalvo(){ try{ return localStorage.getItem(TEMA_KEY) || 'auto'; }catch(_){ return 'auto'; } }
+function aplicarTema(){
+  const t = temaSalvo();
+  const escuro = t==='escuro' || (t==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = escuro ? 'dark' : 'light';
+  $('themeMeta').content = escuro ? '#0B1220' : '#2563EB';
+  $('btnTema').textContent = escuro ? '☀' : '☾';
+  $('btnTema').title = escuro ? 'Usar modo claro' : 'Usar modo escuro';
+}
+function alternarTema(){
+  const escuroAgora = document.documentElement.dataset.theme === 'dark';
+  try{ localStorage.setItem(TEMA_KEY, escuroAgora ? 'claro' : 'escuro'); }catch(_){}
+  aplicarTema();
+}
+function renderPeriodo(){
+  const anos = [...new Set(V().map(v=>+v.data.slice(0,4)).concat(new Date().getFullYear()))].sort();
+  $('fAno').innerHTML = anos.map(a=>`<option ${a===ui.ano?'selected':''}>${a}</option>`).join('');
+  $('fMes').innerHTML = MESES.map((m,i)=>`<option value="${i+1}" ${i+1===ui.mes?'selected':''}>${m}</option>`).join('') + `<option value="ano" ${ui.mes==='ano'?'selected':''}>Ano inteiro</option>`;
+}
+function render(){
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected', b.dataset.view===ui.view));
+  const n = totalPendencias(pendencias());
+  const pill = $('pillPend'), navPill = $('navPend');
+  pill.hidden = !n; pill.textContent = n; navPill.hidden = !n; navPill.textContent = n;
+  renderPeriodo();
+  setSelo();
+  const telas = {inicio:telaInicio, vendas:telaVendas, pendencias:telaPendencias, importar:telaImportar, ajustes:telaAjustes};
+  $('view').innerHTML = telas[ui.view]();
+}
+
+/* ============================================================
+   EVENTOS (um listener para tudo)
+   ============================================================ */
+/* "Ir para": uma tela leva a outra com o filtro certo (o painel conversa consigo mesmo) */
+function ir(vista, el){
+  ui.view = vista;
+  if(el.dataset.st !== undefined) ui.filtro.st = el.dataset.st;
+  if(el.dataset.escopo) ui.filtro.escopo = el.dataset.escopo;
+  if(el.dataset.base) ui.filtro.base = el.dataset.base;
+  if(vista==='vendas'){ ui.filtro.op=''; ui.filtro.mod=''; ui.filtro.q=''; }
+  render(); scrollTo({top:0});
+}
+document.addEventListener('click', e=>{
+  const botaoView = e.target.closest('[data-view]');
+  if(botaoView){ ui.view = botaoView.dataset.view; render(); scrollTo({top:0}); return; }
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  switch(a){
+    case 'fundo': if(e.target===el) fecharModal(); break;
+    case 'fechar': fecharModal(); break;
+    case 'nova': abrirForm(null); break;
+    case 'ficha': abrirFicha(id); break;
+    case 'editar': fecharModal(); abrirForm(id); break;
+    case 'salvar': salvarForm(id || null); break;
+    case 'pix': registrarPix(id); break;
+    case 'avancar': avancar(id); break;
+    case 'adiar': adiar(id); break;
+    case 'ir': ir(el.dataset.vista, el); break;
+    case 'excluir-pergunta':
+      abrirModal(`<header><h2>Excluir venda?</h2><button class="btn ghost" data-act="fechar">✕</button></header>
+        <div class="body"><p>A venda sai da lista e da nuvem na próxima sincronização.</p></div>
+        <footer><button class="btn" data-act="fechar">Cancelar</button><button class="btn danger" data-act="excluir" data-id="${esc(id)}">Excluir</button></footer>`);
+      break;
+    case 'excluir': excluirVenda(id); break;
+    case 'salvar-metas': {
+      const cfg = db.config;
+      cfg.nome = $('cNome').value.trim().slice(0,60);
+      cfg.metaMensal = Math.max(0, +$('mMes').value||0);
+      cfg.metaTrimestral = Math.max(0, +$('mTri').value||0);
+      cfg.baseMeta = $('mBase').value;
+      cfg.inicioTempo = $('mTempo').value || '';
+      salvarLocal(); render(); aviso('Ajustes salvos'); break;
+    }
+    case 'entrar': {
+      nuvem.url = $('nUrl').value.trim().replace(/\/$/,'');
+      nuvem.chave = $('nChave').value.trim();
+      const email = $('nEmail').value.trim(), senha = $('nSenha').value;
+      if(!nuvem.url.startsWith('https://') || !nuvem.chave || !email || !senha){ aviso('Preencha URL (https), chave, e-mail e senha.'); break; }
+      el.disabled = true;
+      entrar(email, senha)
+        .then(()=>{ nuvem.auto = true; salvarNuvemCfg(); aviso('Conectado'); return sincronizar(); })
+        .catch(err=>{ nuvem.erro = err.message; salvarNuvemCfg(); aviso('Não consegui entrar: ' + err.message); render(); });
+      break;
+    }
+    case 'sincronizar': sincronizar(); break;
+    case 'sair': if(confirm('Sair desta conta neste aparelho? Os dados locais continuam aqui.')) sair(); break;
+    case 'colar': $('areaColar').hidden = false; $('impTexto').focus(); break;
+    case 'ler-colado': lerTexto($('impTexto').value); break;
+    case 'importar': importar(); break;
+    case 'backup': {
+      const blob = new Blob([JSON.stringify({vendas:db.vendas, config:db.config}, null, 1)], {type:'application/json'});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob); link.download = 'vendas-backup-' + HOJE() + '.json';
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href), 1000);
+      break;
+    }
+    case 'zerar':
+      if(confirm('Apagar TODOS os dados deste aparelho? A nuvem não é alterada; ao sincronizar, os dados voltam.')){
+        db = {vendas:[], pend:[], ultimoPull:'', config:db.config}; salvarLocal(); render(); aviso('Dados apagados deste aparelho');
+      }
+      break;
+    case 'copiar-sql':
+      navigator.clipboard ? navigator.clipboard.writeText($('sql').textContent).then(()=>aviso('Copiado')) : aviso('Selecione e copie o texto');
+      break;
+  }
+});
+
+document.addEventListener('change', e=>{
+  const t = e.target;
+  if(t.dataset.chg==='etapa'){ mudarEtapa(t.dataset.id, t.value); return; }
+  if(t.dataset.chg==='auto'){ nuvem.auto = t.checked; salvarNuvemCfg(); if(t.checked) sincronizar(); return; }
+  if(t.dataset.chg==='adiar'){ ui.adiarDias = Math.max(1, +t.value||3); render(); return; }
+  if(t.dataset.chg==='regra'){
+    const r = db.config.regras[t.dataset.st] || {ativo:true, dias:7};
+    if(t.dataset.campo==='dias') r.dias = Math.max(1, +t.value||1);
+    if(t.dataset.campo==='ativo') r.ativo = t.checked;
+    db.config.regras[t.dataset.st] = r;
+    salvarLocal(); render(); return;
+  }
+  if(t.dataset.chg==='arquivo'){
+    const f = t.files[0]; if(!f) return;
+    const r = new FileReader(); r.onload = ()=>lerTexto(String(r.result)); r.readAsText(f, 'utf-8');
+    return;
+  }
+  if(t.dataset.chg==='mapa'){ ui.imp.mapa[t.dataset.campo] = t.value==='' ? undefined : +t.value; render(); return; }
+  if(t.dataset.chg==='restaurar'){
+    const f = t.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ()=>{
+      try{
+        const d = JSON.parse(String(r.result));
+        if(!Array.isArray(d.vendas)) throw new Error('formato');
+        const vendas = d.vendas.filter(v=>v && v.id);
+        if(!confirm(`Restaurar ${vendas.length} venda(s)? Elas substituem as deste aparelho e vão para a nuvem na próxima sincronização.`)) return;
+        db.vendas = vendas; db.pend = vendas.map(v=>v.id);
+        db.vendas.forEach(v=>{ v.modificadoEm = v.modificadoEm || new Date().toISOString(); });
+        if(d.config) db.config = {...configPadrao(), ...db.config, ...d.config, regras:{...REGRAS_PADRAO, ...(d.config.regras||{})}};
+        salvarLocal(); render(); aviso('Cópia restaurada'); agendarEnvio();
+      }catch(_){ aviso('Arquivo inválido. Use uma cópia gerada por este painel.'); }
+    };
+    r.readAsText(f);
+    return;
+  }
+  if(t.dataset.f){
+    const k = t.dataset.f;
+    if(k==='escopo') ui.filtro.escopo = t.value;
+    else if(k==='base') ui.filtro.base = t.value;
+    else if(k==='op') ui.filtro.op = t.value;
+    else if(k==='mod') ui.filtro.mod = t.value;
+    else if(k==='st') ui.filtro.st = t.value;
+    render();
+  }
+});
+document.addEventListener('input', e=>{
+  if(e.target.dataset.f==='q'){
+    ui.filtro.q = e.target.value;
+    const pos = e.target.selectionStart;
+    render();
+    const q = document.querySelector('[data-f="q"]'); if(q){ q.focus(); q.setSelectionRange(pos,pos); }
+  }
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && ui.modal) fecharModal(); });
+$('fMes').addEventListener('change', e=>{ ui.mes = e.target.value==='ano' ? 'ano' : +e.target.value; render(); });
+$('fAno').addEventListener('change', e=>{ ui.ano = +e.target.value; render(); });
+$('btnTema').addEventListener('click', alternarTema);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', aplicarTema);
+
+/* ---------- importação ---------- */
+function lerTexto(txt){
+  const linhas = parseCSV(String(txt||''));
+  if(linhas.length < 2){ aviso('Não achei linhas de dados. Inclua a linha de títulos.'); return; }
+  ui.imp = {cab: linhas[0], linhas: linhas.slice(1), mapa: adivinharMapa(linhas[0])};
+  render();
+}
+function importar(){
+  const i = ui.imp; if(!i) return;
+  const existentes = new Set(V().map(chaveVenda));
+  let n = 0;
+  i.linhas.forEach(l=>{
+    const v = converterLinha(l, i.mapa);
+    if(validar(v).length || existentes.has(chaveVenda(v))) return;
+    existentes.add(chaveVenda(v));
+    v.id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+    v.modificadoEm = new Date().toISOString();
+    db.vendas.push(v); db.pend.push(v.id); n++;
+  });
+  salvarLocal();
+  ui.imp = null; ui.view = 'vendas'; ui.filtro.escopo = 'tudo';
+  render(); aviso(n + ' venda(s) importada(s)');
+  agendarEnvio();
+}
+
+/* ============================================================
+   INÍCIO
+   ============================================================ */
+aplicarTema();
+render();
+if(nuvemOk() && nuvem.auto) sincronizar();
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && nuvemOk() && nuvem.auto) sincronizar(); });
+</script>
+</body>
+</html>

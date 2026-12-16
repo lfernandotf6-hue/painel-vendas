@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR" data-theme="light">
 <head>
 <meta charset="utf-8">
@@ -158,6 +158,21 @@ label.check input{width:auto}
 .erros{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .aviso-txt{font-size:13px;color:var(--muted);margin-top:12px}
 
+/* comissões */
+.grupo{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 0 8px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.grupo:first-child{padding-top:2px}
+.grupo b{color:var(--ink);font-size:14px}
+.dia{width:46px;flex:none;text-align:center;line-height:1.1;background:var(--surface-2);border-radius:10px;padding:6px 0}
+.dia b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.dia span{font-size:10.5px;color:var(--muted);text-transform:uppercase;font-weight:600}
+.chip-bad{font-size:12px;font-weight:600;color:var(--bad);background:var(--bad-soft);padding:2px 9px;border-radius:20px;white-space:nowrap}
+.chip-ok{font-size:12px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);padding:2px 9px;border-radius:20px;white-space:nowrap}
+.chip-neutro{font-size:12px;font-weight:600;color:var(--muted);background:var(--surface-2);padding:2px 9px;border-radius:20px;white-space:nowrap}
+.fluxo{display:flex;height:8px;border-radius:20px;overflow:hidden;gap:2px;margin-top:6px;background:var(--surface-2)}
+.fluxo i{display:block;height:100%}
+.legenda{display:flex;gap:14px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.legenda .dot{margin-right:5px;vertical-align:0}
+
 /* modal */
 #modal .scrim{position:fixed;inset:0;background:rgba(2,6,23,.5);z-index:50;display:flex;justify-content:flex-end}
 #modal .sheet{background:var(--surface);width:min(560px,100%);height:100%;overflow-y:auto;display:flex;flex-direction:column;color:var(--ink)}
@@ -221,6 +236,7 @@ label.check input{width:auto}
     <button class="tab" data-view="inicio">Início</button>
     <button class="tab" data-view="vendas">Vendas</button>
     <button class="tab" data-view="pendencias">Pendências <span class="pill" id="pillPend" hidden>0</span></button>
+    <button class="tab" data-view="comissoes">Comissões</button>
     <button class="tab" data-view="importar">Importar</button>
     <button class="tab" data-view="ajustes">Ajustes</button>
   </div>
@@ -232,6 +248,7 @@ label.check input{width:auto}
   <button data-view="inicio"><span class="ic">⌂</span>Início</button>
   <button data-view="vendas"><span class="ic">☰</span>Vendas</button>
   <button data-view="pendencias"><span class="ic">!</span>Pendências<span class="pill" id="navPend" hidden>0</span></button>
+  <button data-view="comissoes"><span class="ic">$</span>Comissões</button>
   <button data-view="ajustes"><span class="ic">⚙</span>Ajustes</button>
 </nav>
 
@@ -447,7 +464,8 @@ async function sincronizar(){
 const ui = {
   view:'inicio', ano:new Date().getFullYear(), mes:new Date().getMonth()+1, modal:false,
   filtro:{q:'', op:'', mod:'', st:'', escopo:'mes', base:'venda'},
-  imp:null, adiarDias:3
+  imp:null, adiarDias:3,
+  com:{escopo:'tudo', andamento:false}
 };
 const noPeriodo = (d, ano, mes) => !!d && +d.slice(0,4)===ano && (mes==='ano' || +d.slice(5,7)===mes);
 
@@ -632,8 +650,8 @@ function telaInicio(){
   <section class="grid g4 mt">
     ${kpi('Vendido no período', brl(r.vendido), `${r.qtdVendas} venda(s)`, '', 'vendas')}
     ${kpi('Entrou em caixa', brl(r.caixaValor), `${r.caixaQtd} venda(s) efetivadas`, '', 'vendas')}
-    ${kpi('Comissão a receber', brl(r.aReceberCom), `${r.qtdAReceber} venda(s) em caixa sem PIX`, '', 'pendencias')}
-    ${kpi('PIX recebido', brl(r.recebido), 'comissão que caiu no período', '', 'vendas')}
+    ${kpi('Comissão a receber', brl(r.aReceberCom), `${r.qtdAReceber} venda(s) em caixa sem PIX`, '', 'comissoes')}
+    ${kpi('PIX recebido', brl(r.recebido), 'comissão que caiu no período', '', 'comissoes')}
   </section>
 
   <section class="card mt">
@@ -740,6 +758,139 @@ function telaPendencias(){
   ${bloco('Comissão atrasada','Vendas em caixa cuja previsão do PIX já passou.', p.atrasada, v=>item(v, `<b class="down">${brl(comissaoDe(v))}</b>`, `previsão ${dataBR(entradaPrevista(v))} · ${diasEntre(entradaPrevista(v), hj)} dia(s) atrás`))}
   ${bloco('Paradas há mais de 15 dias','Processos sem atualização.', p.paradas, v=>item(v, brl(v.valor), `${diasEntre(v.atualizadoEm||v.data, hj)} dias em ${esc(ST[v.status]?.label.toLowerCase())}`))}
   ${bloco('Dados a corrigir','Informações faltando ou inválidas (CPF/CNPJ, telefone, fator).', p.corrigir, v=>item(v, '', esc(validar(v).join(' · '))))}`;
+}
+
+/* ============================================================
+   TELA: COMISSÕES (controle de entrada: recebidas e a receber, por data)
+   ============================================================ */
+const rotuloMes = k => { const [y,m] = k.split('-'); return `${MESES[+m-1]} de ${y}`; };
+const diaSemana = s => new Date(ymd(s)).toLocaleDateString('pt-BR',{weekday:'short', timeZone:'UTC'}).replace('.','');
+function agruparPorMes(itens){
+  const g = new Map();
+  itens.forEach(x=>{ const k = x.data.slice(0,7); if(!g.has(k)) g.set(k, []); g.get(k).push(x); });
+  return [...g.entries()];
+}
+function comissoes(){
+  const hj = HOJE(), vivas = V().filter(v=>comissaoDe(v)>0);
+  const recebidas = vivas.filter(v=>v.comissaoRecebida)
+    .map(v=>({v, data: validData(v.dataRecebimento) ? v.dataRecebimento : (dataCaixaDe(v)||v.data), valor: comissaoDe(v)}))
+    .sort((a,b)=>b.data.localeCompare(a.data));
+  const pendentes = vivas.filter(v=>!v.comissaoRecebida && v.status!=='documentacao')
+    .map(v=>{ const data = entradaPrevista(v); return {v, data, valor: comissaoDe(v), emProcesso: v.status!=='caixa', atrasada: v.status==='caixa' && data < hj}; })
+    .sort((a,b)=>a.data.localeCompare(b.data));
+  const aReceber = pendentes.filter(x=>!x.emProcesso);
+  const emProcesso = pendentes.filter(x=>x.emProcesso);
+  return {recebidas, aReceber, emProcesso, atrasadas: aReceber.filter(x=>x.atrasada)};
+}
+function telaComissoes(){
+  const c = comissoes(), hj = HOJE(), {ano, mes} = ui, f = ui.com;
+  const rotulo = mes==='ano' ? `ano de ${ano}` : `${MESES[mes-1]} de ${ano}`;
+  const noPer = x => noPeriodo(x.data, ano, mes);
+  const filtra = arr => f.escopo==='periodo' ? arr.filter(noPer) : arr;
+  const listaAReceber = filtra(f.andamento ? [...c.aReceber, ...c.emProcesso].sort((a,b)=>a.data.localeCompare(b.data)) : c.aReceber);
+  const listaRecebidas = filtra(c.recebidas);
+
+  /* fluxo mês a mês: o que entrou x o que está previsto */
+  const fluxo = new Map();
+  const soma = (k, campo, val) => { const o = fluxo.get(k) || {rec:0, prev:0, proc:0}; o[campo] += val; fluxo.set(k, o); };
+  filtra(c.recebidas).forEach(x=>soma(x.data.slice(0,7), 'rec', x.valor));
+  filtra(c.aReceber).forEach(x=>soma(x.data.slice(0,7), 'prev', x.valor));
+  if(f.andamento) filtra(c.emProcesso).forEach(x=>soma(x.data.slice(0,7), 'proc', x.valor));
+  const meses = [...fluxo.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const maxMes = Math.max(...meses.map(([,o])=>o.rec+o.prev+o.proc), 1);
+  const mesAtual = hj.slice(0,7);
+
+  const linha = (x, tipo) => {
+    const v = x.v, dd = diasEntre(hj, x.data);
+    let chip = '';
+    if(tipo==='rec') chip = '<span class="chip-ok">recebida</span>';
+    else if(x.emProcesso) chip = `<span class="chip-neutro">em processo · ${esc(ST[v.status]?.label||v.status)}</span>`;
+    else if(x.atrasada) chip = `<span class="chip-bad">atrasada ${-dd} dia${-dd===1?'':'s'}</span>`;
+    else chip = `<span class="chip-dias">${dd===0 ? 'hoje' : `em ${dd} dia${dd===1?'':'s'}`}</span>`;
+    const acao = tipo==='rec'
+      ? `<button class="btn sm ghost" data-act="pix-desfazer" data-id="${esc(v.id)}" title="Marcar como não recebida">Desfazer</button>`
+      : (!x.emProcesso ? `<button class="btn sm primary" data-act="pix-data" data-id="${esc(v.id)}">Recebi</button>` : '');
+    return `<div class="item" data-act="ficha" data-id="${esc(v.id)}">
+      <div class="dia"><b>${x.data.slice(8,10)}</b><span>${esc(diaSemana(x.data))}</span></div>
+      <div class="grow"><div class="t">${esc(v.cliente||'(sem nome)')}</div>
+        <div class="small muted">${esc(v.operadora)} · ${esc(v.modalidade)} · ${brl(v.valor)} × ${v.fator}${tipo==='rec'?'':(v.previsaoPag?' · previsão informada':(x.emProcesso?' · previsão estimada: venda + 45 dias':' · previsão: caixa + 45 dias'))}</div></div>
+      ${chip}
+      <b class="num r" style="min-width:96px">${brl(x.valor)}</b>
+      ${acao}
+    </div>`;
+  };
+  const grupos = (itens, tipo, vazio) => itens.length ? agruparPorMes(itens).map(([k, arr])=>`
+      <div class="grupo"><b>${rotuloMes(k)}</b><span class="num">${arr.length} comissão(ões) · <b>${brl(somar(arr, x=>x.valor))}</b></span></div>
+      ${arr.map(x=>linha(x, tipo)).join('')}`).join('')
+    : `<div class="vazio">${vazio}</div>`;
+
+  return `
+  <section class="saudacao">
+    <div><span class="muted small">Controle de entrada</span><h1>Comissões</h1></div>
+    <span class="muted small">Período: <b style="color:var(--ink)">${rotulo}</b></span>
+  </section>
+
+  <section class="grid g4" style="margin-top:16px">
+    ${kpi('Recebido no período', brl(somar(c.recebidas.filter(noPer), x=>x.valor)), `${c.recebidas.filter(noPer).length} PIX no período`)}
+    ${kpi('Previsto no período', brl(somar(c.aReceber.filter(noPer), x=>x.valor)), `${c.aReceber.filter(noPer).length} venda(s) em caixa`)}
+    ${kpi('Total a receber', brl(somar(c.aReceber, x=>x.valor)), `${c.aReceber.length} venda(s) em caixa sem PIX`)}
+    ${kpi('Atrasadas', `<span class="${c.atrasadas.length?'down':''}">${brl(somar(c.atrasadas, x=>x.valor))}</span>`, `${c.atrasadas.length} com previsão vencida`)}
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="filtros" style="grid-template-columns:1fr 1fr;align-items:center">
+      <select data-chg="com-escopo">
+        <option value="tudo" ${f.escopo==='tudo'?'selected':''}>Mostrar todas as datas</option>
+        <option value="periodo" ${f.escopo==='periodo'?'selected':''}>Só o período selecionado (${esc(rotulo)})</option>
+      </select>
+      <label class="check" style="margin:0"><input type="checkbox" data-chg="com-andamento" ${f.andamento?'checked':''}> Incluir previsão de vendas ainda em processo</label>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="head"><div><h2>Entradas mês a mês</h2><div class="muted small">O que já caiu e o que está previsto para cair em cada mês.</div></div>
+      <div class="legenda"><span><i class="dot" style="background:var(--ok)"></i>Recebido</span><span><i class="dot" style="background:var(--accent)"></i>A receber</span>${f.andamento?'<span><i class="dot" style="background:var(--muted)"></i>Em processo</span>':''}</div></div>
+    <div class="lista">${meses.length ? meses.map(([k,o])=>`
+      <div class="item" style="cursor:default">
+        <div class="grow"><div class="t">${rotuloMes(k)}${k===mesAtual?' <span class="chip-dias" style="margin-left:6px">mês atual</span>':''}</div>
+          <div class="fluxo" style="width:${(o.rec+o.prev+o.proc)/maxMes*100}%">
+            ${o.rec?`<i style="flex:${o.rec};background:var(--ok)"></i>`:''}${o.prev?`<i style="flex:${o.prev};background:var(--accent)"></i>`:''}${o.proc?`<i style="flex:${o.proc};background:var(--muted)"></i>`:''}
+          </div></div>
+        <div class="r num small" style="min-width:150px">
+          ${o.rec?`<div class="up">recebido ${brl(o.rec)}</div>`:''}
+          ${o.prev?`<div>a receber ${brl(o.prev)}</div>`:''}
+          ${o.proc?`<div class="muted">em processo ${brl(o.proc)}</div>`:''}
+        </div>
+        <b class="num r" style="min-width:96px">${brl(o.rec+o.prev+o.proc)}</b>
+      </div>`).join('') : '<div class="vazio">Nenhuma comissão neste período</div>'}</div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="head"><div><h2>A receber</h2><div class="muted small">Pela data prevista do PIX (mais próximas primeiro). Toque em "Recebi" quando o dinheiro cair.</div></div>
+      <span class="badge">${brl(somar(listaAReceber, x=>x.valor))}</span></div>
+    <div class="lista">${grupos(listaAReceber, 'prev', 'Nenhuma comissão a receber')}</div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="head"><div><h2>Já recebidas</h2><div class="muted small">Pela data em que o PIX caiu (mais recentes primeiro).</div></div>
+      <span class="badge">${brl(somar(listaRecebidas, x=>x.valor))}</span></div>
+    <div class="lista">${grupos(listaRecebidas, 'rec', 'Nenhuma comissão recebida ainda')}</div>
+  </section>`;
+}
+function abrirPix(id){
+  const v = vendaPorId(id); if(!v) return;
+  abrirModal(`<header><h2>Comissão recebida</h2><button class="btn ghost" data-act="fechar" aria-label="Fechar">✕</button></header>
+    <div class="body">
+      <div class="calc"><div><span class="eyebrow">${esc(v.cliente)}</span><div class="small muted">${esc(v.operadora)} · ${esc(v.modalidade)}</div></div><b class="num">${brl(comissaoDe(v))}</b></div>
+      <label>Data em que o PIX caiu<input type="date" id="pixData" value="${HOJE()}"></label>
+    </div>
+    <footer><button class="btn" data-act="fechar">Cancelar</button><button class="btn primary" data-act="pix-confirmar" data-id="${esc(v.id)}">Confirmar recebimento</button></footer>`);
+}
+function desfazerPix(id){
+  const antes = vendaPorId(id); if(!antes) return;
+  if(!confirm(`Marcar a comissão de ${antes.cliente} como NÃO recebida?`)) return;
+  gravar({...antes, comissaoRecebida:false, dataRecebimento:null});
+  render(); aviso('Recebimento desfeito');
 }
 
 /* ============================================================
@@ -1069,9 +1220,9 @@ function adiar(id){
   gravar({...v, adiadoAte: addDias(HOJE(), ui.adiarDias)});
   render(); aviso(`Alerta adiado por ${ui.adiarDias} dias`);
 }
-function registrarPix(id){
+function registrarPix(id, data){
   const antes = vendaPorId(id); if(!antes) return;
-  gravar({...antes, comissaoRecebida:true, dataRecebimento:HOJE(), clientePagou:true, dataCaixa: antes.dataCaixa || antes.data});
+  gravar({...antes, comissaoRecebida:true, dataRecebimento: validData(data) ? data : HOJE(), clientePagou:true, dataCaixa: antes.dataCaixa || antes.data});
   fecharModal(); render(); aviso('PIX registrado');
 }
 function excluirVenda(id){
@@ -1164,7 +1315,7 @@ function render(){
   pill.hidden = !n; pill.textContent = n; navPill.hidden = !n; navPill.textContent = n;
   renderPeriodo();
   setSelo();
-  const telas = {inicio:telaInicio, vendas:telaVendas, pendencias:telaPendencias, importar:telaImportar, ajustes:telaAjustes};
+  const telas = {inicio:telaInicio, vendas:telaVendas, pendencias:telaPendencias, comissoes:telaComissoes, importar:telaImportar, ajustes:telaAjustes};
   $('view').innerHTML = telas[ui.view]();
 }
 
@@ -1194,6 +1345,9 @@ document.addEventListener('click', e=>{
     case 'editar': fecharModal(); abrirForm(id); break;
     case 'salvar': salvarForm(id || null); break;
     case 'pix': registrarPix(id); break;
+    case 'pix-data': abrirPix(id); break;
+    case 'pix-confirmar': registrarPix(id, $('pixData').value); break;
+    case 'pix-desfazer': desfazerPix(id); break;
     case 'avancar': avancar(id); break;
     case 'adiar': adiar(id); break;
     case 'ir': ir(el.dataset.vista, el); break;
@@ -1251,6 +1405,8 @@ document.addEventListener('change', e=>{
   const t = e.target;
   if(t.dataset.chg==='etapa'){ mudarEtapa(t.dataset.id, t.value); return; }
   if(t.dataset.chg==='auto'){ nuvem.auto = t.checked; salvarNuvemCfg(); if(t.checked) sincronizar(); return; }
+  if(t.dataset.chg==='com-escopo'){ ui.com.escopo = t.value; render(); return; }
+  if(t.dataset.chg==='com-andamento'){ ui.com.andamento = t.checked; render(); return; }
   if(t.dataset.chg==='adiar'){ ui.adiarDias = Math.max(1, +t.value||3); render(); return; }
   if(t.dataset.chg==='regra'){
     const r = db.config.regras[t.dataset.st] || {ativo:true, dias:7};
@@ -1342,3 +1498,4 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 </script>
 </body>
 </html>
+

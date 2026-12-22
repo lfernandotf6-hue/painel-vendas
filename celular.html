@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Central Mazza">
+<meta name="robots" content="noindex">
+<title>Central Mazza</title>
+<!--
+  Central de Comando no celular (Mazza Broker OS). Só leitura: mostra o último retrato que a extensão
+  Mazza Piloto mandou do computador para a nuvem do Painel de Vendas (tabela "central", uma linha por
+  usuário, protegida pelo login). Entrada por link no e-mail (ou e-mail e senha da nuvem do Painel de Vendas).
+  A sessão fica só neste aparelho (localStorage) e não mexe na sessão do Painel de Vendas.
+-->
+<style>
+:root{color-scheme:light dark;--navy:#0f1a2e;--gold:#c9a24a;--bg:light-dark(#f4f2ec,#0b1220);--card:light-dark(#fff,#131d30);--ink:light-dark(#14203a,#e8ecf4);--mut:light-dark(#5d6679,#9aa6bd);--line:light-dark(#e4e0d4,#24314b);--gold2:light-dark(#8a6a1f,#e0be6e);--ok:light-dark(#1d7a46,#5fd08f);--okbg:light-dark(#e5f4ea,#123222);--warn:light-dark(#8a5a00,#f0c060);--warnbg:light-dark(#fbf0d9,#33270d);--no:light-dark(#9a3030,#f08a8a);--nobg:light-dark(#f8e6e4,#341818)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+header{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 16px}
+header .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{margin:0;font-size:22px;line-height:1.15}
+header p{margin:4px 0 0;color:#c8d0de;font-size:14px}
+.marca{font-size:12px;color:var(--gold);font-weight:700;letter-spacing:.02em}
+main{padding:14px 14px calc(env(safe-area-inset-bottom) + 28px);max-width:720px;margin:0 auto;display:grid;gap:14px}
+button{font:inherit;cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1a1405}
+.btn.ghost{background:transparent;color:#fff;border-color:#ffffff40}
+.btn:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.kpi span{display:block;font-size:12px;color:var(--mut);line-height:1.2}
+.kpi b{display:block;font-size:26px;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi.red b{color:var(--no)}.kpi.amber b{color:var(--warn)}.kpi.green b{color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h2{margin:0 0 10px;font-size:17px}
+.card h2 small{font-weight:400;color:var(--mut);font-size:13px}
+.vd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vd div span{display:block;font-size:12px;color:var(--mut)}
+.vd div b{display:block;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vd div small{display:block;font-size:12px;color:var(--mut)}
+.meta{grid-column:1/-1}
+.barra{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;background:var(--gold);border-radius:6px}
+.abas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
+.abas button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px}
+.abas button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+ul.lista{list-style:none;margin:0;padding:0}
+.lista li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.lista li:first-child{border-top:0}
+.lista .nm{font-weight:600}
+.lista .mt{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lista a{margin-left:auto;flex:none;min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.late{color:var(--no);font-weight:600}
+.fl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.5em;align-items:center;gap:8px;padding:6px 0;font-size:14px}
+.fl .bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.fl .bar i{display:block;height:100%;border-radius:6px}
+.fl b{text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:3px;margin-bottom:8px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--ink);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 2px #0002}
+.cmp{display:grid;gap:8px}
+.cmp div{border:1px solid var(--line);border-radius:12px;padding:10px}
+.cmp .t{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut)}
+.cmp .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.cmp p{margin:2px 0 0;font-size:14px}
+.up{color:var(--ok)}.down{color:var(--no)}.neu{color:var(--mut)}
+.msg{border-radius:12px;padding:12px;font-size:15px}
+.msg.info{background:var(--warnbg);color:var(--warn)}.msg.err{background:var(--nobg);color:var(--no)}.msg.ok{background:var(--okbg);color:var(--ok)}
+.vazio{color:var(--mut);margin:4px 0}
+form{display:grid;gap:10px}
+input{font:inherit;font-size:16px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:32px}
+.mais{color:var(--mut);font-size:13px;margin:8px 0 0}
+@media(max-width:360px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.barra i,.fl .bar i{transition:width .5s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><div class="marca">MAZZA BROKER OS</div><h1 id="ola">Central no celular</h1><p id="quando">Carregando…</p></div>
+    <button class="btn ghost" id="atualizar" hidden aria-label="Atualizar">↻</button>
+  </div>
+</header>
+<main id="app"><p class="vazio">Carregando…</p></main>
+<script>
+{
+  const NUVEM = { url: 'https://mubhhvmwlbrnlarifeha.supabase.co', chave: 'sb_publishable_IsaN85ebLY0ufwyMWa8o0A_nugbWLvT' };
+  const SKEY = 'mzcel.sessao', UKEY = 'mzcel.ui';
+  const app = document.getElementById('app');
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cor = (c) => (/^#[0-9a-f]{3,8}$/i.test(String(c)) ? c : '#94a3b8');
+  const num = (n) => (typeof n === 'number' && Number.isFinite(n) ? n : 0);
+  const brl = (v) => num(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const hm = (d) => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const ler = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) || padrao; } catch (e) { return padrao; } };
+  const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* modo privado */ } };
+  let sessao = ler(SKEY, null);
+  const ui = Object.assign({ aba: 'prioridades', per: 'mes' }, ler(UKEY, {}));
+  let dados = null, atualizadoEm = null, carregando = false;
+
+  async function chamar(caminho, opts = {}, podeRenovar = true) {
+    const h = { apikey: NUVEM.chave, 'Content-Type': 'application/json' };
+    if (sessao && sessao.token && !opts.semToken) h.Authorization = 'Bearer ' + sessao.token;
+    const r = await fetch(NUVEM.url + caminho, { method: opts.method || 'GET', headers: h, body: opts.body });
+    const txt = await r.text();
+    let corpo = null; try { corpo = txt ? JSON.parse(txt) : null; } catch (e) { corpo = txt; }
+    if (r.status === 401 && podeRenovar && sessao && sessao.refresh && !opts.semToken) { await renovar(); return chamar(caminho, opts, false); }
+    if (!r.ok) { const e = new Error((corpo && (corpo.msg || corpo.message || corpo.error_description)) || 'erro ' + r.status); e.status = r.status; e.code = corpo && corpo.code; throw e; }
+    return corpo;
+  }
+  async function renovar() {
+    const d = await chamar('/auth/v1/token?grant_type=refresh_token', { method: 'POST', semToken: true, body: JSON.stringify({ refresh_token: sessao.refresh }) });
+    sessao = { ...sessao, token: d.access_token, refresh: d.refresh_token };
+    gravar(SKEY, sessao);
+  }
+  function sair() { sessao = null; dados = null; try { localStorage.removeItem(SKEY); } catch (e) {} desenhar(); }
+
+  // voltou do link do e-mail: #access_token=…&refresh_token=…
+  async function lerLink() {
+    if (!location.hash.includes('access_token') && !location.hash.includes('error')) return;
+    const q = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, '', location.pathname + location.search);
+    if (q.get('error')) { aviso = ['err', 'O link não funcionou (' + (q.get('error_description') || q.get('error')) + '). Peça outro.']; return; }
+    const token = q.get('access_token'), refresh = q.get('refresh_token');
+    if (!token || !refresh) return;
+    sessao = { token, refresh, email: '' };
+    try { const u = await chamar('/auth/v1/user', {}, false); sessao.email = String((u && u.email) || ''); gravar(SKEY, sessao); }
+    catch (e) { sessao = null; aviso = ['err', 'Não consegui entrar com o link (' + e.message + '). Peça outro.']; }
+  }
+  let aviso = null;
+
+  async function carregar() {
+    if (!sessao || carregando) return;
+    carregando = true; $('quando').textContent = 'Atualizando…';
+    try {
+      const l = await chamar('/rest/v1/central?select=dados,atualizado_em&limit=1');
+      dados = l && l[0] ? l[0].dados : null;
+      atualizadoEm = l && l[0] ? new Date(l[0].atualizado_em) : null;
+      aviso = null;
+    } catch (e) {
+      if (/refresh token|invalid.?grant/i.test(e.message)) { sair(); aviso = ['err', 'Sua sessão expirou. Entre de novo.']; }
+      else aviso = ['err', /PGRST205|schema cache|relation/i.test(e.message + (e.code || '')) ? 'A nuvem ainda não está pronta (falta a tabela "central").' : 'Não consegui buscar os dados: ' + e.message];
+    } finally { carregando = false; desenhar(); }
+  }
+
+  function telaEntrar() {
+    $('ola').textContent = 'Central no celular';
+    $('quando').textContent = 'Entre com o e-mail da nuvem do Painel de Vendas';
+    $('atualizar').hidden = true;
+    app.innerHTML = `${aviso ? `<p class="msg ${aviso[0]}">${esc(aviso[1])}</p>` : ''}
+      <section class="card"><h2>Entrar</h2>
+        <form id="f-link"><input id="email" name="email" type="email" autocomplete="email" required placeholder="seu e-mail" value="${esc(ler('mzcel.email', ''))}">
+        <button class="btn gold">Mandar link para o e-mail</button></form>
+        <p class="mais">Chega um link no seu e-mail. Abra o link <b>neste celular</b>.</p>
+        <details><summary>Prefiro entrar com senha</summary>
+          <form id="f-senha" style="margin-top:8px"><input id="email2" name="email2" type="email" autocomplete="email" required placeholder="seu e-mail">
+          <input name="senha" type="password" autocomplete="current-password" required placeholder="senha da nuvem do Painel de Vendas">
+          <button class="btn">Entrar</button></form></details>
+      </section>`;
+  }
+
+  function kpi(t, n, tom) { return `<div class="kpi ${n ? tom : ''}"><span>${esc(t)}</span><b>${esc(num(n))}</b></div>`; }
+  function lead(l, meta) {
+    const [nome, etapa, c, id] = l;
+    const link = dados.linkLead && id ? dados.linkLead + encodeURIComponent(id) : '';
+    return `<li><div><div class="nm">${esc(nome)}</div><div class="mt"><span class="dot" style="background:${cor(c)}"></span>${esc(etapa)}${meta}</div></div>
+      ${link && /^https:\/\//.test(link) ? `<a href="${esc(link)}" target="_blank" rel="noopener" aria-label="Abrir ${esc(nome)} no painel Mazza">↗</a>` : ''}</li>`;
+  }
+  function abaConteudo() {
+    const d = dados;
+    if (ui.aba === 'prioridades') {
+      const l = d.prioridades || [];
+      return l.length ? `<ul class="lista">${l.map((x) => lead(x, ` · <span class="${x[4] && x[4][1] ? 'late' : ''}">${esc(x[4] && x[4][0])}</span>`)).join('')}</ul>
+        ${d.qtdPrioridades > l.length ? `<p class="mais">E mais ${d.qtdPrioridades - l.length}. A lista completa está na Central, no computador.</p>` : ''}` : '<p class="vazio">Nada pendente para hoje. 🎉</p>';
+    }
+    if (ui.aba === 'esfriando') {
+      const l = d.esfriando || [];
+      return l.length ? `<p class="mais" style="margin:0 0 6px">Cotações e negociações paradas há ${esc(d.dias)}+ dias</p><ul class="lista">${l.map((x) => lead(x, ` · há ${esc(x[4])} dias`)).join('')}</ul>
+        ${d.qtdEsfriando > l.length ? `<p class="mais">E mais ${d.qtdEsfriando - l.length}.</p>` : ''}` : '<p class="vazio">Nenhuma cotação ou negociação parada. 👏</p>';
+    }
+    if (ui.aba === 'funil') {
+      const f = d.funil || [], max = Math.max(1, ...f.map((x) => num(x[2])));
+      return f.map(([n, c, q]) => `<div class="fl"><span><span class="dot" style="background:${cor(c)}"></span> ${esc(n)}</span><span class="bar"><i style="width:${(num(q) / max) * 100}%;background:${cor(c)}"></i></span><b>${esc(num(q))}</b></div>`).join('');
+    }
+    const per = { semana: 'Semana', mes: 'Mês', tri: 'Trimestre' };
+    const l = (d.dash && d.dash[ui.per]) || [];
+    return `<div class="seg" role="group" aria-label="Período">${Object.keys(per).map((p) => `<button data-per="${p}" aria-pressed="${p === ui.per}">${per[p]}</button>`).join('')}</div>
+      <p class="mais" style="margin:0 0 8px">Comparado com ${ui.per === 'semana' ? 'os 7 dias anteriores' : ui.per === 'mes' ? 'os 30 dias anteriores' : 'os 90 dias anteriores'}</p>
+      <div class="cmp">${l.map(([t, v, vr, tom, fr]) => `<div><div class="t"><span>${esc(t)}</span><span class="${tom > 0 ? 'up' : tom < 0 ? 'down' : 'neu'}">${esc(vr)}</span></div><div class="v">${esc(v)}</div><p>${esc(fr)}</p></div>`).join('') || '<p class="vazio">Sem comparativos ainda.</p>'}</div>`;
+  }
+  function telaDados() {
+    const d = dados, k = d.kpi || {};
+    $('ola').textContent = d.nome ? `Bom trabalho, ${d.nome}` : 'Central no celular';
+    $('atualizar').hidden = false;
+    const at = atualizadoEm || new Date(d.at);
+    const velho = Date.now() - at.getTime() > 45 * 60000;
+    $('quando').textContent = `Dados do computador de ${at.toLocaleDateString('pt-BR') === new Date().toLocaleDateString('pt-BR') ? 'hoje' : at.toLocaleDateString('pt-BR')} às ${hm(at)}`;
+    const v = d.vendas, m = v && v.meta;
+    const abas = [['prioridades', `Hoje (${num(d.qtdPrioridades)})`], ['esfriando', `Esfriando (${num(d.qtdEsfriando)})`], ['funil', 'Funil'], ['comparativos', 'Comparativos']];
+    app.innerHTML = `${aviso ? `<p class="msg ${aviso[0]}">${esc(aviso[1])}</p>` : ''}
+      ${velho ? `<p class="msg info">Estes dados têm mais de 45 minutos. Para chegar dado novo, o computador precisa estar ligado com o Chrome e a Central abertos.</p>` : ''}
+      <div class="kpis">${kpi('Atrasados', k.atrasados, 'red')}${kpi('Retornos hoje', k.hoje, 'amber')}${kpi('Novos', k.novos, 'green')}
+        ${kpi('Quentes', k.quentes, '')}${kpi('Cotações esfriando', k.cotacoes, 'amber')}${kpi('Negociações paradas', k.negociacoes, 'amber')}</div>
+      ${v ? `<section class="card"><h2>Vendas <small>· ${esc(v.periodo)}</small></h2><div class="vd">
+        <div class="meta"><span>Vendido no mês (caixa) · conta para a meta</span><b>${brl(v.caixaValor)}</b>
+          ${m && m.meta ? `<div class="barra" role="img" aria-label="${Math.round(num(m.pct))}% da meta"><i style="width:${Math.min(100, num(m.pct))}%"></i></div><small>${Math.round(num(m.pct))}% de ${brl(m.meta)}</small>` : ''}</div>
+        ${m ? `<div><span>Falta para a meta</span><b>${brl(m.falta)}</b><small>${m.falta ? `${brl(m.porDia)} por dia útil` : 'meta batida 🎉'}</small></div>` : ''}
+        ${v.com ? `<div><span>Comissão prevista no mês</span><b>${brl(num(v.com.paga) + num(v.com.prevista))}</b><small>${brl(v.com.paga)} já paga</small></div>` : ''}
+        <div><span>Comissão a receber</span><b>${brl(v.aReceberCom)}</b><small>${num(v.qtdAReceber)} em caixa</small></div>
+        <div><span>Em andamento</span><b>${brl(v.abertoValor)}</b><small>${num(v.qtdAberto)} venda(s)</small></div>
+      </div></section>` : ''}
+      <section class="card"><div class="abas" role="group" aria-label="Listas">${abas.map(([id, t]) => `<button data-aba="${id}" aria-pressed="${id === ui.aba}">${esc(t)}</button>`).join('')}</div>
+        <div style="margin-top:10px">${abaConteudo()}</div></section>
+      <p class="mais" style="text-align:center">Só consulta. Mover leads e registrar vendas: na Central, no computador.<br><button class="btn" id="sair" style="margin-top:10px">Sair deste celular</button></p>`;
+  }
+  function desenhar() {
+    if (!sessao) return telaEntrar();
+    if (!dados) {
+      $('ola').textContent = 'Central no celular'; $('atualizar').hidden = false;
+      $('quando').textContent = sessao.email || '';
+      app.innerHTML = `${aviso ? `<p class="msg ${aviso[0]}">${esc(aviso[1])}</p>` : ''}${carregando ? '<p class="vazio">Carregando…</p>' : `<section class="card"><h2>Ainda sem dados</h2><p>Ligue o celular na Central do computador (menu <b>Celular</b>). Quando o computador mandar o primeiro retrato, ele aparece aqui.</p><button class="btn" id="sair">Sair deste celular</button></section>`}`;
+      return;
+    }
+    telaDados();
+  }
+
+  app.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.aba) { ui.aba = b.dataset.aba; gravar(UKEY, ui); desenhar(); }
+    else if (b.dataset.per) { ui.per = b.dataset.per; gravar(UKEY, ui); desenhar(); }
+    else if (b.id === 'sair') sair();
+  });
+  app.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target, bt = f.querySelector('button');
+    bt.disabled = true;
+    try {
+      if (f.id === 'f-link') {
+        const email = f.email.value.trim().toLowerCase();
+        gravar('mzcel.email', email);
+        await chamar('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', semToken: true, body: JSON.stringify({ email, create_user: false }) });
+        aviso = ['ok', 'Link enviado para ' + email + '. Abra o e-mail neste celular e toque no link.'];
+      } else if (f.id === 'f-senha') {
+        const d = await chamar('/auth/v1/token?grant_type=password', { method: 'POST', semToken: true, body: JSON.stringify({ email: f.email2.value.trim(), password: f.senha.value }) });
+        sessao = { token: d.access_token, refresh: d.refresh_token, email: f.email2.value.trim() };
+        gravar(SKEY, sessao); aviso = null;
+        desenhar(); carregar(); return;
+      }
+    } catch (err) {
+      aviso = ['err', /rate|seconds|security purposes/i.test(err.message) ? 'Muitos pedidos seguidos. Espere alguns minutos e tente de novo.' : /invalid login/i.test(err.message) ? 'E-mail ou senha não conferem.' : 'Não deu certo: ' + err.message];
+    }
+    desenhar();
+  });
+  $('atualizar').addEventListener('click', carregar);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(); });
+  setInterval(() => { if (!document.hidden) carregar(); }, 5 * 60000);
+  window.mzCelular = { carregar, NUVEM };
+  lerLink().then(() => { desenhar(); carregar(); });
+}
+</script>
+</body>
+</html>

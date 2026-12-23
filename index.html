@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR" data-theme="light">
 <head>
 <meta charset="utf-8">
@@ -1304,7 +1304,8 @@ function alternarTema(){
   aplicarTema();
 }
 function renderPeriodo(){
-  const anos = [...new Set(V().map(v=>+v.data.slice(0,4)).concat(new Date().getFullYear()))].sort();
+  const hojeAno = new Date().getFullYear(); // sempre mostra o ano atual e o próximo (comissões e caixa que caem no ano que vem)
+  const anos = [...new Set(V().map(v=>+v.data.slice(0,4)).concat(hojeAno, hojeAno+1, ui.ano))].filter(a=>a>2000).sort((x,y)=>x-y);
   $('fAno').innerHTML = anos.map(a=>`<option ${a===ui.ano?'selected':''}>${a}</option>`).join('');
   $('fMes').innerHTML = MESES.map((m,i)=>`<option value="${i+1}" ${i+1===ui.mes?'selected':''}>${m}</option>`).join('') + `<option value="ano" ${ui.mes==='ano'?'selected':''}>Ano inteiro</option>`;
 }

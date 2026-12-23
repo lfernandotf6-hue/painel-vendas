@@ -465,7 +465,7 @@ const ui = {
   view:'inicio', ano:new Date().getFullYear(), mes:new Date().getMonth()+1, modal:false,
   filtro:{q:'', op:'', mod:'', st:'', escopo:'mes', base:'venda'},
   imp:null, adiarDias:3,
-  com:{escopo:'tudo', andamento:false}
+  com:{escopo:'tudo', andamento:true}
 };
 const noPeriodo = (d, ano, mes) => !!d && +d.slice(0,4)===ano && (mes==='ano' || +d.slice(5,7)===mes);
 
@@ -535,8 +535,9 @@ function previsao(){
   const m = {};
   V().filter(v=>!v.comissaoRecebida && v.status!=='documentacao').forEach(v=>{
     const k = entradaPrevista(v).slice(0,7), st = ST[v.status], c = comissaoDe(v);
-    m[k] = m[k] || {bruto:0, ponderado:0, qtd:0};
+    m[k] = m[k] || {bruto:0, ponderado:0, qtd:0, caixa:0, proc:0};
     m[k].bruto += c; m[k].ponderado += c*(st?st.peso:0); m[k].qtd++;
+    if(v.status==='caixa') m[k].caixa += c; else m[k].proc += c;
   });
   return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0])).slice(0,6);
 }
@@ -680,8 +681,8 @@ function telaInicio(){
       <div class="lista">${prev.length ? prev.map(([k,x])=>`
         <div class="item"><div class="grow"><div class="t">${esc(k.split('-').reverse().join('/'))} · ${x.qtd} venda(s)</div>
           <div class="bar" style="margin-top:6px;height:6px"><i style="width:${x.bruto/maxPrev*100}%"></i></div></div>
-          <div class="r num"><b>${brl(x.ponderado)}</b><div class="small muted">bruto ${brl(x.bruto)}</div></div></div>`).join('') : '<div class="vazio">Nada previsto</div>'}</div>
-      <div class="aviso-txt">Ponderada pela etapa: boleto conta 90%, declaração de saúde 30%.</div>
+          <div class="r num"><b>${brl(x.bruto)}</b><div class="small muted">${x.caixa?`${brl(x.caixa)} em caixa`:''}${x.caixa&&x.proc?' · ':''}${x.proc?`${brl(x.proc)} em processo`:''}</div></div></div>`).join('') : '<div class="vazio">Nada previsto</div>'}</div>
+      <div class="aviso-txt">Pela previsão do PIX que você preenche em cada venda (sem previsão: caixa ou venda + 45 dias). Vendas em processo ainda podem mudar de data.</div>
     </div>
     <div class="card">
       <div class="head"><h2>Tempo de processo</h2><span class="muted small">${t.n} venda(s) na base</span></div>
@@ -832,7 +833,7 @@ function telaComissoes(){
 
   <section class="grid g4" style="margin-top:16px">
     ${kpi('Recebido no período', brl(somar(c.recebidas.filter(noPer), x=>x.valor)), `${c.recebidas.filter(noPer).length} PIX no período`)}
-    ${kpi('Previsto no período', brl(somar(c.aReceber.filter(noPer), x=>x.valor)), `${c.aReceber.filter(noPer).length} venda(s) em caixa`)}
+    ${kpi('Previsto no período', brl(somar(c.aReceber.filter(noPer), x=>x.valor) + (f.andamento ? somar(c.emProcesso.filter(noPer), x=>x.valor) : 0)), `${c.aReceber.filter(noPer).length} em caixa${f.andamento ? ` + ${c.emProcesso.filter(noPer).length} em processo` : ''}`)}
     ${kpi('Total a receber', brl(somar(c.aReceber, x=>x.valor)), `${c.aReceber.length} venda(s) em caixa sem PIX`)}
     ${kpi('Atrasadas', `<span class="${c.atrasadas.length?'down':''}">${brl(somar(c.atrasadas, x=>x.valor))}</span>`, `${c.atrasadas.length} com previsão vencida`)}
   </section>
